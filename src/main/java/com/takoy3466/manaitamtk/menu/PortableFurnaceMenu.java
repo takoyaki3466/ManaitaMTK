@@ -1,9 +1,10 @@
 package com.takoy3466.manaitamtk.menu;
 
 import com.takoy3466.manaitamtk.ManaitaMTK;
-import com.takoy3466.manaitamtk.capability.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.PortableFurnaceData;
-import com.takoy3466.manaitamtk.capability.interfaces.IPortableFurnace;
+import com.takoy3466.manaitamtk.capability.api.PortableFurnaceData;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
+import com.takoy3466.manaitamtk.capability.PortableFurnaceCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.core.helper.MTKMenuHelper;
 import com.takoy3466.manaitamtk.core.interfaces.IHasCapability;
 import com.takoy3466.manaitamtk.util.slot.*;
@@ -22,7 +23,7 @@ import net.minecraftforge.common.ForgeHooks;
 import org.jetbrains.annotations.NotNull;
 
 public class PortableFurnaceMenu extends AbstractContainerMenu implements IHasCapability {
-    private final IPortableFurnace<MTKItemStackHandler> furnace;
+    private final PortableFurnaceCapability furnace;
     private final ContainerData containerData;
     private final Player player;
     private final RecipeType<? extends AbstractCookingRecipe> recipeType;
@@ -32,7 +33,7 @@ public class PortableFurnaceMenu extends AbstractContainerMenu implements IHasCa
     public PortableFurnaceMenu(int id, Inventory playerInventory, ItemStack stack) {
         super(MenuType.FURNACE, id);
         this.player = playerInventory.player;
-        this.furnace = stack.getCapability(MTKCapabilities.PORTABLE_FURNACE).orElseThrow(() -> new IllegalStateException("IPortableFurnaceがないよ！"));
+        this.furnace = CapabilityUtil.get(stack, MTKCapabilities.PORTABLE_FURNACE);
         this.containerData = new PortableFurnaceData(furnace);
         this.recipeType = RecipeType.SMELTING;
         this.stack = stack;
@@ -55,7 +56,7 @@ public class PortableFurnaceMenu extends AbstractContainerMenu implements IHasCa
     }
 
     @Override
-    public ItemStack quickMoveStack(Player player, int i) {
+    public @NotNull ItemStack quickMoveStack(@NotNull Player player, int i) {
         ItemStack stack = ItemStack.EMPTY;
         Slot slot = this.slots.get(i);
         if (slot.hasItem()) {

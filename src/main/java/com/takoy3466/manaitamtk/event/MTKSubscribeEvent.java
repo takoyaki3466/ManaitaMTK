@@ -1,19 +1,13 @@
 package com.takoy3466.manaitamtk.event;
 
-import com.takoy3466.manaitamtk.capability.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.helper.MTKCapabilityHelper;
-import com.takoy3466.manaitamtk.init.ItemsInit;
-import com.takoy3466.manaitamtk.config.MTKConfig;
+import com.takoy3466.manaitamtk.capability.FlyCapability;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.init.EnchantmentsInit;
-import com.takoy3466.manaitamtk.util.WeaponUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -23,37 +17,37 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.util.List;
-import java.util.function.Predicate;
 
 public class MTKSubscribeEvent {
 
     // 死ぬ時のイベント
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        MTKEventHelper.cancel(event);
+        MTKEventHelper.invincibleCancel(event);
     }
 
     // 攻撃されたときのイベント
     @SubscribeEvent
     public void onLivingAttack(LivingAttackEvent event) {
-        MTKEventHelper.cancel(event);
+        MTKEventHelper.invincibleCancel(event);
     }
 
     // ダメージを受けた時のイベント
     @SubscribeEvent
     public static void onPlayerDamage(LivingDamageEvent event) {
-        MTKEventHelper.cancel(event);
+        MTKEventHelper.invincibleCancel(event);
     }
 
     // HP減少を受けた時のイベント
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
-        MTKEventHelper.cancel(event);
+        MTKEventHelper.invincibleCancel(event);
     }
 
     @SuppressWarnings("deprecation")
@@ -62,9 +56,14 @@ public class MTKSubscribeEvent {
         Player player = event.getPlayer();
         Level level = event.getPlayer().level();
 
-        if (level.isClientSide()) return;
+        if (level.isClientSide()) {
+            return;
+        }
+
         if (player instanceof ServerPlayer sPlayer) {
-            if (sPlayer.gameMode.getGameModeForPlayer() == GameType.CREATIVE) return;
+            if (sPlayer.gameMode.getGameModeForPlayer() == GameType.CREATIVE) {
+                return;
+            }
         }
 
         BlockPos pos = event.getPos();
@@ -95,135 +94,76 @@ public class MTKSubscribeEvent {
 
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        Player player = event.getEntity();
-        Level level = player.level();
-        InteractionHand hand = event.getHand();
-        if (!(player instanceof ServerPlayer serverPlayer)) {
+        if (event.getLevel().isClientSide() || event.getItemStack().isEmpty()) {
             return;
         }
-        ItemStack stack = serverPlayer.getItemInHand(hand);
-
-        if (!level.isClientSide() && stack.getItem() == ItemsInit.MANAITA_SWORD.get()) {
-            double radius = (double) MTKConfig.SWORD_KILL_RADIUS.get() * 100;
-
-            MTKCapabilityHelper.execute(MTKCapabilities.KILL_SWORD, player, hand, iKillSword -> {
-                Class<LivingEntity> entityClass = LivingEntity.class;
-                Predicate<LivingEntity> allEntity = entity -> (entity != player) && (entity instanceof LivingEntity);
-                Predicate<LivingEntity> onlyEnemy = entity -> (entity != player) && (entity instanceof Enemy);
-
-                List<LivingEntity> targets = iKillSword.isKillAll() ? WeaponUtil.selectTargets(entityClass, level, player, radius / 10, allEntity) : WeaponUtil.selectTargets(entityClass, level, player, radius, onlyEnemy);
-
-                iKillSword.kill(targets, level, player);
-
-                if (!targets.isEmpty()) {
-                    WeaponUtil.RightClickTrigger(stack);
-                }
-            });
-        }
+        boolean isCancel = MTKEventHelper.attachmentExecute(event.getItemStack(), MTKCapabilities.KILL_SWORD,
+                cap -> cap.onRightClickItem(event.getLevel(), event.getPos(), event.getEntity(), event.getHand())
+        );
+        event.setCanceled(isCancel);
     }
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
-
-        if (!player.level().isClientSide()) {
-            // 特定の装備をつけているか確認
-            MTKCapabilityHelper.execute(MTKCapabilities.INVINCIBLE, player, EquipmentSlot.HEAD, iInvincible -> {
-                if (iInvincible.isInvincible()) {
-                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 2, false, false, false));
-                    if (player.getFoodData().getFoodLevel() < 20) {
-                        player.getFoodData().setFoodLevel(20);
-                    }
-                }
-
-            });
-        }
-    }
-
-    @SubscribeEvent
-    public static void onLivingEquipmentChange(LivingEquipmentChangeEvent event) {
-        LivingEntity entity = event.getEntity();
-        if (entity == null) return;
-
-        if (entity instanceof Player player) {
-            if (player.isCreative() || player.isSpectator()) return;
-            ItemStack previous = event.getFrom();
-            ItemStack current = event.getTo();
-            if (previous.getItem() == ItemsInit.HELMET_MANAITA.get()) {
-                if (current.getItem() != ItemsInit.HELMET_MANAITA.get()) {
-                    player.getAbilities().mayfly = false;
-                    player.getAbilities().flying = false;
-                    MTKCapabilityHelper.execute(MTKCapabilities.FLY, player, EquipmentSlot.HEAD, iFly -> iFly.setCanFly(false));
-                    player.onUpdateAbilities();
-
-                    if (player instanceof ServerPlayer serverPlayer) {
-                        serverPlayer.connection.teleport(serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), serverPlayer.getYRot(), serverPlayer.getXRot());
-                    }
-                }
-            } else {
-                if (current.getItem() == ItemsInit.HELMET_MANAITA.get()) {
-                    player.getAbilities().mayfly = true;
-                    MTKCapabilityHelper.execute(MTKCapabilities.FLY, player, EquipmentSlot.HEAD, iFly -> iFly.setCanFly(true));
-                    player.onUpdateAbilities();
-                }
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onPlayerTickFlySync(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
 
         Player player = event.player;
-
         if (player.level().isClientSide()) {
             return;
         }
-        if (player.isCreative() || player.isSpectator()) {
+
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            MTKEventHelper.attachmentExecute(player.getItemInHand(event.player.getUsedItemHand()), MTKCapabilities.INVINCIBLE,
+                    cap -> cap.onInvTick(player.level(), player, slot)
+            );
+        }
+    }
+
+    public static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    @SubscribeEvent
+    public static void onLivingEquipmentChange(LivingEquipmentChangeEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity == null) {
             return;
         }
 
-        boolean canFly = player.getItemBySlot(EquipmentSlot.HEAD).is(ItemsInit.HELMET_MANAITA.get());
-
-        if (player.getAbilities().mayfly != canFly) {
-            player.getAbilities().mayfly = canFly;
-
-            if (!canFly) {
-                player.getAbilities().flying = false;
-            }
-
-            player.onUpdateAbilities();
+        for (EquipmentSlot slot : SLOTS) {
+            MTKEventHelper.attachmentExecute(entity.getItemBySlot(slot), MTKCapabilities.FLY,
+                    cap -> cap.onLivingEquipmentChange(entity.level(), entity, event.getFrom(), event.getTo())
+            );
         }
     }
 
     @SubscribeEvent
-    public static void flySpeedEvent(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
-        if (!player.level().isClientSide()) {
-            MTKCapabilityHelper.execute(MTKCapabilities.FLY, player, EquipmentSlot.HEAD, iFly -> {
-                player.getAbilities().setFlyingSpeed(iFly.getFlySpeed());
-                player.onUpdateAbilities();
-            });
-
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        if (event.getEntity() == null || event.getEntity().level().isClientSide()) {
+            return;
         }
+        ItemStack stack = event.getItemStack();
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        FlyCapability flyCapability = stack.getCapability(MTKCapabilities.FLY).resolve().orElseThrow(() -> new IllegalStateException("Capability " + MTKCapabilities.FLY + " is not attached to ItemStack: " + stack));
+
+        event.getToolTip().add(flyCapability.appendHoverText(stack));
     }
 
     @SubscribeEvent
     public static void onLivingKnockBackEvent(LivingKnockBackEvent event) {
-        MTKEventHelper.cancel(event);
+        MTKEventHelper.invincibleCancel(event);
     }
 
     @SubscribeEvent
     public static void onLivingDrops(LivingDropsEvent event) {
-        MTKEventHelper.cancel(event);
+        MTKEventHelper.invincibleCancel(event);
     }
 
     @SubscribeEvent
     public static void onExperienceDrop(LivingExperienceDropEvent event) {
-        MTKEventHelper.cancel(event);
+        MTKEventHelper.invincibleCancel(event);
     }
 }

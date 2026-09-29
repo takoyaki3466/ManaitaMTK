@@ -1,12 +1,12 @@
-package com.takoy3466.manaitamtk.capability;
+package com.takoy3466.manaitamtk.capability.api;
 
-import com.takoy3466.manaitamtk.capability.interfaces.IPortableFurnace;
+import com.takoy3466.manaitamtk.capability.PortableFurnaceCapability;
 import net.minecraft.world.inventory.ContainerData;
 
 public class PortableFurnaceData implements ContainerData {
-    private final IPortableFurnace<?> portableFurnace;
+    private final PortableFurnaceCapability portableFurnace;
 
-    public PortableFurnaceData (IPortableFurnace<?> portableFurnace) {
+    public PortableFurnaceData (PortableFurnaceCapability portableFurnace) {
         this.portableFurnace = portableFurnace;
     }
     @Override

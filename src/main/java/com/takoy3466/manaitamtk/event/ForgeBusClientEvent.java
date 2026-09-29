@@ -1,11 +1,16 @@
 package com.takoy3466.manaitamtk.event;
 
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
+import com.takoy3466.manaitamtk.KeyMapping.MTKKeys;
 import com.takoy3466.manaitamtk.ManaitaMTK;
 import com.takoy3466.manaitamtk.core.MTKScreenId;
-import com.takoy3466.manaitamtk.capability.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.interfaces.IMultiple;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
+import com.takoy3466.manaitamtk.capability.MTKSwordCapability;
+import com.takoy3466.manaitamtk.capability.MultipleCapability;
+import com.takoy3466.manaitamtk.capability.RangeBreakCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.init.ItemsInit;
+import com.takoy3466.manaitamtk.network.PacketKeyInput;
 import com.takoy3466.manaitamtk.screen.MTKSwitcherScreen;
 import com.takoy3466.manaitamtk.network.MTKNetwork;
 import com.takoy3466.manaitamtk.network.PacketScreenOpen;
@@ -17,6 +22,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +31,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -50,6 +55,15 @@ public class ForgeBusClientEvent {
                 if (minecraft.screen instanceof MTKSwitcherScreen) {
                     minecraft.setScreen(null);
                 }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onKeyInputEvent(InputEvent.Key event) {
+        if (MTKKeys.MAPPINGS.stream().anyMatch(keyMapping -> keyMapping.matches(event.getKey(), event.getScanCode()))) {
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                MTKNetwork.sendToServer(new PacketKeyInput(event.getKey(), event.getScanCode(), event.getAction(), slot));
             }
         }
     }
@@ -89,39 +103,41 @@ public class ForgeBusClientEvent {
 
         if (player == null || minecraft.options.renderDebug) return;
         ItemStack stack = player.getMainHandItem();
-        Item item = stack.getItem();
 
-        if (item == ItemsInit.MANAITA_PICKAXE.get() || item == ItemsInit.MANAITA_PAXEL.get()) {
-            MTKEventHelper.execute(MTKCapabilities.RANGE_BREAK, stack, (cap) -> {
-                MTKSwitcherScreen.MTKIcon mtkIcon = MTKSwitcherScreen.MTKIcon.getFromRange(cap.getRange());
-                graphics.blit(FLAME_TEXTURE , FLAME_X, FLAME_Y , 0, 0 , 24, 24 , 24, 24);
-                graphics.renderItem(mtkIcon.getRenderStack(), FLAME_X + 4, FLAME_Y + 4);
-            });
+        if (stack.isEmpty()) {
+            return;
         }
-        else if (item == ItemsInit.CHANGEABLE_PORTABLE_DCT.get()) {
+
+        if (CapabilityUtil.isPresent(stack, MTKCapabilities.RANGE_BREAK)) {
+            RangeBreakCapability capability = CapabilityUtil.get(stack, MTKCapabilities.RANGE_BREAK);
+            MTKSwitcherScreen.MTKIcon mtkIcon = MTKSwitcherScreen.MTKIcon.getFromRange(capability.getData());
             graphics.blit(FLAME_TEXTURE , FLAME_X, FLAME_Y , 0, 0 , 24, 24 , 24, 24);
-            ItemStack portableTableStack;
-            LazyOptional<IMultiple> lazyOptional = stack.getCapability(MTKCapabilities.MULTIPLE);
-            if (lazyOptional.isPresent() && lazyOptional.resolve().isPresent()) {
-                switch (lazyOptional.resolve().get().getMultiple()) {
-                    case 1 -> portableTableStack = Items.CRAFTING_TABLE.getDefaultInstance();
-                    case 4 -> portableTableStack = Items.STONE.getDefaultInstance();
-                    case 8 -> portableTableStack = Items.IRON_INGOT.getDefaultInstance();
-                    case 16 -> portableTableStack = Items.GOLD_INGOT.getDefaultInstance();
-                    case 64 -> portableTableStack = ItemsInit.CRUSHED_MTK.get().getDefaultInstance();
-                    default -> portableTableStack = Items.CRAFTING_TABLE.getDefaultInstance();
-                }
-            }else return;
-            graphics.renderItem(portableTableStack, FLAME_X + 4, FLAME_Y + 4);
-
+            graphics.renderItem(mtkIcon.getRenderStack(), FLAME_X + 4, FLAME_Y + 4);
         }
-        else if (item == ItemsInit.MANAITA_SWORD.get()) {
-            MTKEventHelper.execute(MTKCapabilities.KILL_SWORD, stack, (cap) -> {
-                boolean killTarget = cap.isKillAll();
-                int xSword = minecraft.getWindow().getGuiScaledWidth() / 2 - minecraft.font.width(killTarget? SWORD_TEXT_ALL.getString() : SWORD_TEXT_ENEMY.getString()) / 2;
-                int ySword = minecraft.getWindow().getGuiScaledHeight() - 49 - minecraft.font.lineHeight;
-                graphics.drawString(minecraft.font, killTarget? SWORD_TEXT_ALL : SWORD_TEXT_ENEMY, xSword, ySword, killTarget? Color.RED.getRGB() : Color.GRAY.getRGB());
-            });
+
+        if (CapabilityUtil.isPresent(stack, MTKCapabilities.MULTIPLE)) {
+            graphics.blit(FLAME_TEXTURE , FLAME_X, FLAME_Y , 0, 0 , 24, 24 , 24, 24);
+            ItemStack renderStack;
+            MultipleCapability capability = CapabilityUtil.get(stack, MTKCapabilities.MULTIPLE);
+
+            switch (capability.getData()) {
+                case 4 -> renderStack = Items.STONE.getDefaultInstance();
+                case 8 -> renderStack = Items.IRON_INGOT.getDefaultInstance();
+                case 16 -> renderStack = Items.GOLD_INGOT.getDefaultInstance();
+                case 64 -> renderStack = ItemsInit.CRUSHED_MTK.get().getDefaultInstance();
+
+                default -> renderStack = Items.CRAFTING_TABLE.getDefaultInstance();
+            }
+
+            graphics.renderItem(renderStack, FLAME_X + 4, FLAME_Y + 4);
+        }
+
+        if (CapabilityUtil.isPresent(stack, MTKCapabilities.KILL_SWORD)) {
+            MTKSwordCapability capability = CapabilityUtil.get(stack, MTKCapabilities.KILL_SWORD);
+            boolean isKillAll = capability.getData();
+            int xSword = minecraft.getWindow().getGuiScaledWidth() / 2 - minecraft.font.width(isKillAll? SWORD_TEXT_ALL.getString() : SWORD_TEXT_ENEMY.getString()) / 2;
+            int ySword = minecraft.getWindow().getGuiScaledHeight() - 49 - minecraft.font.lineHeight;
+            graphics.drawString(minecraft.font, isKillAll? SWORD_TEXT_ALL : SWORD_TEXT_ENEMY, xSword, ySword, isKillAll? Color.RED.getRGB() : Color.GRAY.getRGB());
         }
     }
 

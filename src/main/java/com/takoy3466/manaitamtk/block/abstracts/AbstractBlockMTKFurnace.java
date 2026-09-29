@@ -30,7 +30,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public abstract class AbstractBlockMTKFurnace extends AbstractFurnaceMultipler {
-
     public AbstractBlockMTKFurnace(MTKTier mtkTier) {
         super(Properties.of().strength(0.5F,210000).sound(SoundType.WOOD), mtkTier);
     }

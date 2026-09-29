@@ -1,18 +1,14 @@
 package com.takoy3466.manaitamtk.item.tool;
 
-import com.takoy3466.manaitamtk.ManaitaMTK;
-import com.takoy3466.manaitamtk.capability.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.interfaces.IRangeBreak;
-import com.takoy3466.manaitamtk.capability.provider.RangeBreakProvider;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
+import com.takoy3466.manaitamtk.capability.RangeBreakCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
-import com.takoy3466.manaitamtk.core.interfaces.IUseTag;
 import com.takoy3466.manaitamtk.util.WeaponUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -21,14 +17,13 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentCategory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.common.util.LazyOptional;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<IRangeBreak>, IUseTag {
+public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<RangeBreakCapability> {
     private final Component PRESS_TO_SHIFT = Component.translatable("util.manaitamtk.press_to_shift").withStyle(ChatFormatting.GRAY);
     private final Component DESCRIPTION = Component.translatable("item.manaitamtk.manaita_paxel_hover_text");
 
@@ -37,7 +32,7 @@ public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<IR
     }
 
     @Override
-    public boolean isEnchantable(ItemStack stack) {
+    public boolean isEnchantable(@NotNull ItemStack stack) {
         return true;
     }
 
@@ -48,64 +43,32 @@ public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<IR
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity player) {
-        WeaponUtil.die(target);
+        WeaponUtil.kill(target);
         return super.hurtEnemy(stack, target, player);
     }
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         if (entity instanceof LivingEntity target) {
-            WeaponUtil.die(target);
+            WeaponUtil.kill(target);
         }
         return super.onLeftClickEntity(stack, player, entity);
     }
 
     //適正ツールの設定
-    @SuppressWarnings("deprecation")
     @Override
-    public boolean isCorrectToolForDrops(BlockState blockstate) {
+    public boolean isCorrectToolForDrops(@NotNull BlockState blockstate) {
         return true;
     }
 
     //採掘速度の設定
     @Override
-    public float getDestroySpeed(ItemStack itemstack, BlockState blockstate) {
+    public float getDestroySpeed(@NotNull ItemStack stack, @NotNull BlockState blockstate) {
         return 2147483647f;
     }
 
-    //範囲破壊呼び出し
-    @Override
-    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity livingEntity) {
-        if (this.getRange(stack) > 1 && livingEntity instanceof ServerPlayer player) {
-            this.execute(MTKCapabilities.RANGE_BREAK, stack, iRangeBreak -> iRangeBreak.rangeBreak(level, pos.getX(), pos.getY(), pos.getZ(), player, iRangeBreak.getRange()));
-            return true;
-        }
-        return super.mineBlock(stack, level, state, pos, livingEntity);
-    }
-
     public Integer getRange(ItemStack stack) {
-        LazyOptional<IRangeBreak> lazyOptional = this.getLazyOptional(MTKCapabilities.RANGE_BREAK, stack);
-        if (this.isUsage(lazyOptional)) {
-            return this.getInterface(lazyOptional).getRange();
-        }else return 1;
-    }
-
-    @Override
-    public void readShareTag(ItemStack stack, @Nullable CompoundTag nbt) {
-        if (nbt == null) {
-            return;
-        }
-        stack.setTag(nbt);
-        if (isContains(nbt)) {
-            execute(stack, iRangeBreak -> iRangeBreak.deserializeNBT(getTag(nbt)));
-        }
-    }
-
-    @Override
-    public @Nullable CompoundTag getShareTag(ItemStack stack) {
-        CompoundTag tag = stack.getOrCreateTag().copy();
-        execute(stack, iRangeBreak -> tag.put(getPath(), iRangeBreak.serializeNBT()));
-        return tag;
+        return CapabilityUtil.get(stack, MTKCapabilities.RANGE_BREAK).getData();
     }
 
     //ピカピカさせる
@@ -132,23 +95,6 @@ public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<IR
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.setCapability(() -> {
-            RangeBreakProvider provider = new RangeBreakProvider();
-            if (isContains(stack)) {
-                provider.deserializeNBT(getTag(stack));
-            }
-            return provider;
-        });
-    }
-
-    @Override
-    public Capability<IRangeBreak> getCapability() {
-        return MTKCapabilities.RANGE_BREAK;
-    }
-
-    @Nullable
-    @Override
-    public String getPath() {
-        return ManaitaMTK.MOD_ID;
+        return this.initCapability(stack, new RangeBreakCapability(1));
     }
 }

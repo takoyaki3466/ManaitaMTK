@@ -1,14 +1,22 @@
 package com.takoy3466.manaitamtk.util;
 
+import com.takoy3466.manaitamtk.core.MTKBlockList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 
 import java.util.Collections;
+import java.util.HashMap;
 
 public class ToolUtil {
 
@@ -37,11 +45,44 @@ public class ToolUtil {
         }
     }
 
+    // 自動生成される逆マップ（Stripped → 原木）
+    private static final HashMap<Block, Block> REVERSE_STRIPPABLES = new HashMap<>();
 
-    // 割と初期のころに作ってずっとそのままなのでコードがずたずたです、すいません
-    public static void RangeBreak(Level level, int x, int y, int z, LivingEntity livingEntity, int size) {
+    static {
+        for (HashMap.Entry<Block, Block> entry : MTKBlockList.STRIPPABLES.entrySet()) {
+            Block originalBlock = entry.getKey();
+            Block strippedBlock = entry.getValue();
+            // はげ木 → 原木
+            REVERSE_STRIPPABLES.put(strippedBlock, originalBlock);
+        }
+    }
+
+    public static void woodReverse(Level level, BlockPos pos, LivingEntity livingEntity, ItemStack stack, InteractionHand hand) {
+        BlockState state = level.getBlockState(pos);
+        Block block = state.getBlock();
+
+        Block strippedBlock = REVERSE_STRIPPABLES.get(block);
+        if (strippedBlock == null) {
+            return;
+        }
+
+        BlockState strippedState = strippedBlock.defaultBlockState();
+
+        // 向きを保持（RotatedPillarBlock だけ）
+        if (strippedState.hasProperty(RotatedPillarBlock.AXIS)) {
+            strippedState = strippedState.setValue(RotatedPillarBlock.AXIS, state.getValue(RotatedPillarBlock.AXIS));
+        }
+        level.setBlock(pos, strippedState, 1 + 2 + 8);
+        level.playSound(livingEntity, pos, SoundType.WOOD.getPlaceSound(), SoundSource.BLOCKS, 1, 1);
+        stack.hurtAndBreak(1, livingEntity, (p) -> p.broadcastBreakEvent(hand));
+    }
+
+
+    // 割と初期のころに作ってずっとそのままなのでコードがずたずたです。
+    public static void rangeBreak(Level level, int x, int y, int z, LivingEntity livingEntity, int size) {
         BrakerClass.control(level, x, y, z, livingEntity, size);
     }
+
     private static class BrakerClass {
 
         static int x, y, z, numRange, whileRange;

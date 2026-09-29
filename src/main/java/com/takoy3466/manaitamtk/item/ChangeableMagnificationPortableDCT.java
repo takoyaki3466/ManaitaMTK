@@ -1,42 +1,31 @@
 package com.takoy3466.manaitamtk.item;
 
-import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
-import com.takoy3466.manaitamtk.ManaitaMTK;
-import com.takoy3466.manaitamtk.capability.interfaces.IMultiple;
-import com.takoy3466.manaitamtk.capability.provider.MultipleProvider;
-import com.takoy3466.manaitamtk.capability.MTKCapabilities;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
+import com.takoy3466.manaitamtk.capability.MultipleCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.core.interfaces.IHasMenuProvider;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
-import com.takoy3466.manaitamtk.core.interfaces.IUseTag;
 import com.takoy3466.manaitamtk.menu.MTKCraftingTableMenu;
-import com.takoy3466.manaitamtk.network.MTKNetwork;
-import com.takoy3466.manaitamtk.network.PacketMultiple;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.common.util.LazyOptional;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class ChangeableMagnificationPortableDCT extends Item implements ISimpleCapability<IMultiple>, IHasMenuProvider, IUseTag {
-    static int modeNum = 0;
-
+public class ChangeableMagnificationPortableDCT extends Item implements ISimpleCapability<MultipleCapability>, IHasMenuProvider<MTKCraftingTableMenu> {
     public ChangeableMagnificationPortableDCT() {
         super(new Properties()
                 .rarity(Rarity.EPIC)
@@ -44,7 +33,7 @@ public class ChangeableMagnificationPortableDCT extends Item implements ISimpleC
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
             return this.openMenu(level, serverPlayer, "craft " + getMagnification(serverPlayer.getItemInHand(hand)) + "x", hand);
         }
@@ -52,77 +41,8 @@ public class ChangeableMagnificationPortableDCT extends Item implements ISimpleC
     }
 
     @Override
-    public void inventoryTick(@NotNull ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
-        if (!(entity instanceof Player player)) return;
-
-        if (world.isClientSide()) {
-            if (MTKKeyMappings.MagnificationKey.consumeClick()) {
-                modeNum = modeNum < 4 ? modeNum + 1 : 0;
-                switch (modeNum){
-                    case 1:
-                        setMagnification(stack, 4);
-                        break;
-                    case 2:
-                        setMagnification(stack, 8);
-                        break;
-                    case 3:
-                        setMagnification(stack, 16);
-                        break;
-                    case 4:
-                        setMagnification(stack, 64);
-                        break;
-                    case 0:
-                    default:
-                        setMagnification(stack, 1);
-                        break;
-                }
-                player.displayClientMessage(Component.literal("MODE : " + getMagnification(stack) + "x"), true);
-            }
-        }
-    }
-
-    @Override
-    public void readShareTag(ItemStack stack, @Nullable CompoundTag nbt) {
-        if (nbt == null) {
-            return;
-        }
-        stack.setTag(nbt);
-        if (isContains(nbt)) {
-            execute(stack, iMultiple -> iMultiple.deserializeNBT(getTag(nbt)));
-        }
-    }
-
-    @Override
-    public @Nullable CompoundTag getShareTag(ItemStack stack) {
-        CompoundTag tag = stack.getOrCreateTag().copy();
-        execute(stack, iMultiple -> tag.put(getPath(), iMultiple.serializeNBT()));
-        return tag;
-    }
-
-    public int getMagnification(ItemStack stack) {
-        LazyOptional<IMultiple> lazyOptional = this.getLazyOptional(MTKCapabilities.MULTIPLE, stack);
-        if (this.isUsage(lazyOptional)) {
-            return this.getInterface(lazyOptional).getMultiple();
-        }
-        return 1;
-    }
-
-    public void setMagnification(ItemStack stack, int magnification) {
-        execute(stack, (iMultiple) -> {
-            iMultiple.setMultiple(magnification);
-            MTKNetwork.sendToServer(new PacketMultiple(magnification));
-        });
-    }
-
-    @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.setCapability(() -> {
-            MultipleProvider provider = new MultipleProvider();
-            if (isContains(stack)) {
-                provider.deserializeNBT(getTag(stack));
-            }
-            return provider;
-        });
+        return this.initCapability(stack, new MultipleCapability(getMagnification(stack)));
     }
 
     @Override
@@ -139,18 +59,12 @@ public class ChangeableMagnificationPortableDCT extends Item implements ISimpleC
     }
 
     @Override
-    public AbstractContainerMenu setMenu(int id, Inventory inv, Player player, ItemStack stack) {
+    public MTKCraftingTableMenu setMenu(int id, Inventory inv, Player player, ItemStack stack) {
         return new MTKCraftingTableMenu(id, inv, this.createAccess(player), getMagnification(stack));
     }
 
-    @Override
-    public Capability<IMultiple> getCapability() {
-        return MTKCapabilities.MULTIPLE;
-    }
-
-    @Nullable
-    @Override
-    public String getPath() {
-        return ManaitaMTK.MOD_ID;
+    private int getMagnification(ItemStack stack) {
+        MultipleCapability capability = CapabilityUtil.get(stack, MTKCapabilities.MULTIPLE);
+        return capability.getData();
     }
 }

@@ -4,13 +4,9 @@ import com.google.common.collect.Lists;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
 import com.takoy3466.manaitamtk.ManaitaMTK;
-import com.takoy3466.manaitamtk.capability.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.interfaces.IRangeBreak;
-import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
-import com.takoy3466.manaitamtk.core.interfaces.IUseTag;
-import com.takoy3466.manaitamtk.init.ItemsInit;
 import com.takoy3466.manaitamtk.network.MTKNetwork;
-import com.takoy3466.manaitamtk.network.PacketRange;
+import com.takoy3466.manaitamtk.network.PacketRangeBreak;
+import com.takoy3466.manaitamtk.network.client.PacketRequestRange;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
@@ -20,18 +16,17 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.capabilities.Capability;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
 import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
-public class MTKSwitcherScreen extends Screen implements ISimpleCapability<IRangeBreak>, IUseTag {
+public class MTKSwitcherScreen extends Screen {
     private static final ResourceLocation MTK_SWITCHER_LOCATION = new ResourceLocation(ManaitaMTK.MOD_ID,"textures/gui/container/mtk_switcher.png");
     private static final int ALL_SLOTS_WIDTH = MTKIcon.values().length * 31 - 5;
     private MTKIcon previousMode;
@@ -97,10 +92,8 @@ public class MTKSwitcherScreen extends Screen implements ISimpleCapability<IRang
     private void setDefault() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) {
-            ItemStack stack = minecraft.player.getMainHandItem();
-            if (stack.getItem() == ItemsInit.MANAITA_PICKAXE.get() || stack.getItem() == ItemsInit.MANAITA_PAXEL.get()) {
-                execute(stack, iRangeBreak -> this.previousMode = MTKIcon.getFromRange(iRangeBreak.getRange()));
-            }
+            MTKNetwork.sendToServer(new PacketRequestRange());
+
         }else if (this.previousMode == null) {
             this.previousMode = MTKIcon.ONE;
         }
@@ -109,11 +102,12 @@ public class MTKSwitcherScreen extends Screen implements ISimpleCapability<IRang
     private void setRange(MTKIcon mtkIcon) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) {
-            ItemStack stack = minecraft.player.getMainHandItem();
-            if (stack.getItem() == ItemsInit.MANAITA_PICKAXE.get() || stack.getItem() == ItemsInit.MANAITA_PAXEL.get()) {
-                MTKNetwork.sendToServer(new PacketRange(mtkIcon.getModeRange()));
-            }
+            MTKNetwork.sendToServer(new PacketRangeBreak(mtkIcon.getModeRange(), EquipmentSlot.MAINHAND));
         }
+    }
+
+    public void setPreviousMode(int range) {
+        this.previousMode = MTKIcon.getFromRange(range);
     }
 
     @Override
@@ -157,17 +151,6 @@ public class MTKSwitcherScreen extends Screen implements ISimpleCapability<IRang
         }
         this.setRange(this.currentlyMode);
         return true;
-    }
-
-    @Override
-    public Capability<IRangeBreak> getCapability() {
-        return MTKCapabilities.RANGE_BREAK;
-    }
-
-    @Nullable
-    @Override
-    public String getPath() {
-        return ManaitaMTK.MOD_ID;
     }
 
     @OnlyIn(Dist.CLIENT)

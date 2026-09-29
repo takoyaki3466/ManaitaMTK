@@ -1,10 +1,13 @@
-package com.takoy3466.manaitamtk.capability.provider;
+package com.takoy3466.manaitamtk.capability;
 
-import com.takoy3466.manaitamtk.capability.interfaces.IPortableFurnace;
-import com.takoy3466.manaitamtk.core.mtkTier.MTKTier;
-import com.takoy3466.manaitamtk.core.interfaces.IMTKMultiple;
-import com.takoy3466.manaitamtk.util.container.MTKContainer;
+import com.takoy3466.manaitamtk.capability.api.AbstractCapability;
+import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
+import com.takoy3466.manaitamtk.capability.api.IHasSelfType;
 import com.takoy3466.manaitamtk.core.helper.MTKContainerHelper;
+import com.takoy3466.manaitamtk.core.interfaces.IMTKMultiple;
+import com.takoy3466.manaitamtk.core.mtkTier.MTKTier;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
+import com.takoy3466.manaitamtk.util.container.MTKContainer;
 import com.takoy3466.manaitamtk.util.slot.MTKItemStackHandler;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.RegistryAccess;
@@ -12,6 +15,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.RecipeHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,12 +27,14 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.ItemStackHandler;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
 
-public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHandler>, RecipeHolder, IMTKMultiple {
+public class PortableFurnaceCapability extends AbstractCapability<Boolean> implements RecipeHolder, IMTKMultiple, IDataAttachment, IHasSelfType<PortableFurnaceCapability> {
     private final String LIT_TIME = "LitTime";
     private final String LIT_DURATION = "litDuration";
     private final String COOKING_PROGRESS = "cookingProgress";
@@ -44,50 +51,50 @@ public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHan
     private int litDuration;
     private int cookingProgress;
     private int cookingTotalTime;
-    private MTKTier mtkTier;
+    private final MTKTier mtkTier;
 
-
-    @Override
-    public MTKItemStackHandler getHandler() {
-        return this.handler;
+    public PortableFurnaceCapability(MTKTier mtkTier) {
+        super(true, "LitTime");
+        this.mtkTier = mtkTier;
     }
 
     @Override
+    public Capability<PortableFurnaceCapability> getSelfType() {
+        return MTKCapabilities.PORTABLE_FURNACE;
+    }
+
+    public MTKItemStackHandler getHandler() {
+        return this.handler;
+    }
+    
     public int getLitTime() {
         return this.litTime;
     }
 
-    @Override
     public void setLitTime(int litTime) {
         this.litTime = litTime;
     }
 
-    @Override
     public int getLitDuration() {
         return this.litDuration;
     }
-
-    @Override
+    
     public void setLitDuration(int litDuration) {
         this.litDuration = litDuration;
     }
-
-    @Override
+    
     public int getCookingProgress() {
         return this.cookingProgress;
     }
-
-    @Override
+    
     public void setCookingProgress(int cookingProgress) {
         this.cookingProgress = cookingProgress;
     }
-
-    @Override
+    
     public int getCookTimeTotal() {
         return 5;
     }
-
-    @Override
+    
     public void setCookingTotalTime(int totalTime) {
         this.cookingTotalTime = totalTime;
     }
@@ -95,20 +102,13 @@ public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHan
     public MTKTier getMTKTier() {
         return this.mtkTier;
     }
-
-    @Override
+    
     public int getMultiple() {
         return getMTKTier().getMultiple();
     }
 
-    @Override
     public String getMTKName() {
         return getMTKTier().getName();
-    }
-
-    @Override
-    public void setMTKTier(MTKTier mtkTier) {
-        this.mtkTier = mtkTier;
     }
 
     private MTKContainer getContainer() {
@@ -117,8 +117,17 @@ public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHan
     }
 
     @Override
-    public void tick(Level level, MTKTier mtkTier) {
-        setMTKTier(mtkTier);
+    public boolean onInvTick(@NotNull Level level, @NotNull Entity tickEntity, EquipmentSlot slot) {
+        if (level.isClientSide()) {
+            return false;
+        }
+
+        tick(level);
+
+        return false;
+    }
+
+    public void tick(Level level) {
         if (this.isLit()) {
             --this.litTime;
         }
@@ -177,7 +186,7 @@ public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHan
         return this.litTime > 0;
     }
 
-    @Override
+    
     public void setRecipeUsed(@Nullable Recipe<?> recipe) {
         if (recipe != null) {
             ResourceLocation resourcelocation = recipe.getId();
@@ -186,7 +195,7 @@ public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHan
     }
 
     @Nullable
-    @Override
+    
     public Recipe<?> getRecipeUsed() {
         return null;
     }
@@ -247,8 +256,7 @@ public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHan
     }
 
     @Override
-    public CompoundTag serializeNBT() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag put(CompoundTag tag) {
         MTKContainerHelper.saveHandler(tag, this.handler);
         tag.putInt(LIT_TIME, this.litTime);
         tag.putInt(LIT_DURATION, this.litDuration);
@@ -261,13 +269,13 @@ public class PortableFurnaceProvider implements IPortableFurnace<MTKItemStackHan
     }
 
     @Override
-    public void deserializeNBT(CompoundTag compoundTag) {
-        MTKContainerHelper.loadHandler(compoundTag, this.handler);
-        this.litTime = compoundTag.getInt(LIT_TIME);
-        this.litDuration = compoundTag.getInt(LIT_DURATION);
-        this.cookingProgress = compoundTag.getInt(COOKING_PROGRESS);
-        this.cookingTotalTime = compoundTag.getInt(COOK_TIME_TOTAL);
-        CompoundTag compoundtag = compoundTag.getCompound(RECIPE_USED);
+    public void set(CompoundTag tag) {
+        MTKContainerHelper.loadHandler(tag, this.handler);
+        this.litTime = tag.getInt(LIT_TIME);
+        this.litDuration = tag.getInt(LIT_DURATION);
+        this.cookingProgress = tag.getInt(COOKING_PROGRESS);
+        this.cookingTotalTime = tag.getInt(COOK_TIME_TOTAL);
+        CompoundTag compoundtag = tag.getCompound(RECIPE_USED);
         Iterator iterator = compoundtag.getAllKeys().iterator();
 
         while(iterator.hasNext()) {

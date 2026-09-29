@@ -1,29 +1,46 @@
 package com.takoy3466.manaitamtk.core.interfaces;
 
+import com.takoy3466.manaitamtk.capability.api.AbstractCapability;
+import com.takoy3466.manaitamtk.capability.api.IHasSelfType;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.common.util.NonNullConsumer;
-import net.minecraftforge.common.util.NonNullLazy;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-/**
- * 実装するcapabilityが一つの場合に使用します,stackの場合のみ新たに実装しています
- * @param <T> CapabilityのInterfaceを入れます
- */
-public interface ISimpleCapability<T> extends IHasCapability {
+public interface ISimpleCapability<CAP extends AbstractCapability<?>> extends IHasCapability {
 
-    Capability<T> getCapability();
+    @NotNull
+    default ICapabilityProvider initCapability(ItemStack stack, Capability<CAP> capabilityType, CAP initialize) {
+        return new ICapabilityProvider() {
+            @Override
+            public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+                deserializeCapability(stack, initialize);
 
-    default void execute(ItemStack stack, NonNullConsumer<? super T> consumer) {
-        IHasCapability.super.execute(getLazyOptional(getCapability(), stack), consumer);
+                if (cap == capabilityType) {
+                    LazyOptional.of(() -> initialize).cast();
+                }
+
+                return LazyOptional.empty();
+            }
+        };
     }
 
-    default ICapabilityProvider setCapability(NonNullLazy<T> nonNullLazy) {
-        return IHasCapability.super.setCapability(getCapability(), nonNullLazy);
-    }
+    @NotNull
+    default <U extends AbstractCapability<?> & IHasSelfType<?>> ICapabilityProvider initCapability(ItemStack stack, U initialize) {
+        return new ICapabilityProvider() {
+            @Override
+            public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+                deserializeCapability(stack, initialize);
 
-    default LazyOptional<T> getLazyOptional(ItemStack stack) {
-        return IHasCapability.super.getLazyOptional(getCapability(), stack);
+                if (cap == initialize.getSelfType()) {
+                    LazyOptional.of(() -> initialize).cast();
+                }
+
+                return LazyOptional.empty();
+            }
+        };
     }
 }

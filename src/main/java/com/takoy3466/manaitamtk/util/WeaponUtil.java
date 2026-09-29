@@ -32,7 +32,7 @@ public class WeaponUtil {
             }
         }
 
-        die(target);
+        kill(target);
 
     }
 
@@ -46,7 +46,7 @@ public class WeaponUtil {
         return level.getEntitiesOfClass(targetClass, player.getBoundingBox().inflate(radius), predicate);
     }
 
-    public static void die(LivingEntity entity) {
+    public static void kill(LivingEntity entity) {
         Holder<DamageType> holder = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.PLAYER_ATTACK);
         DamageSource source = new DamageSource(holder);
         if (!entity.level().isClientSide()) {
