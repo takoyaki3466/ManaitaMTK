@@ -38,7 +38,7 @@ public class FlyCapability extends AbstractCapability<FlyCapability.FlySpeed> im
 
     @Override
     public Capability<FlyCapability> getSelfType() {
-        return MTKCapabilities.FLY;
+        return MTKCapabilities.FLY.getCapability();
     }
 
     @Override

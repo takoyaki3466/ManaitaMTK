@@ -126,8 +126,10 @@ public class PortableFurnaceMenu extends AbstractContainerMenu implements IHasCa
     public void removed(@NotNull Player player) {
         super.removed(player);
         CompoundTag tag = this.stack.getOrCreateTag();
-        this.execute(MTKCapabilities.PORTABLE_FURNACE, stack, (iPortableFurnace) -> tag.put(ManaitaMTK.MOD_ID, iPortableFurnace.serializeNBT()));
-    }
+        if (CapabilityUtil.isPresent(stack, MTKCapabilities.PORTABLE_FURNACE)) {
+            PortableFurnaceCapability capability = CapabilityUtil.get(stack, MTKCapabilities.PORTABLE_FURNACE);
+            tag.put(ManaitaMTK.MOD_ID, capability.serializeNBT());
+        }}
 
     public boolean isLit() {
         return this.containerData.get(0) > 0;

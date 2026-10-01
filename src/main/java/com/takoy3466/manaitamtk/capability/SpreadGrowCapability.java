@@ -39,7 +39,7 @@ public class SpreadGrowCapability extends AbstractCapability<Integer> implements
 
     @Override
     public Capability<SpreadGrowCapability> getSelfType() {
-        return MTKCapabilities.SPREAD_GROW;
+        return MTKCapabilities.SPREAD_GROW.getCapability();
     }
 
     @Override

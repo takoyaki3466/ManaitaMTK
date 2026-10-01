@@ -93,6 +93,9 @@ public class MTKSwitcherScreen extends Screen {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) {
             MTKNetwork.sendToServer(new PacketRequestRange());
+            if (this.previousMode == null) {
+                this.previousMode = MTKIcon.ONE;
+            }
 
         }else if (this.previousMode == null) {
             this.previousMode = MTKIcon.ONE;

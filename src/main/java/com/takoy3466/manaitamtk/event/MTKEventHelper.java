@@ -1,16 +1,18 @@
 package com.takoy3466.manaitamtk.event;
 
-import com.takoy3466.manaitamtk.capability.InvincibleCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
+import com.takoy3466.manaitamtk.capability.api.IUseHoverText;
+import com.takoy3466.manaitamtk.core.CapabilityType;
+import com.takoy3466.manaitamtk.core.MTKCapabilityList;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.NonNullConsumer;
 import net.minecraftforge.event.entity.living.LivingEvent;
 
-import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class MTKEventHelper {
@@ -22,9 +24,8 @@ public class MTKEventHelper {
         }
 
         boolean isCancel = false;
-        for (EquipmentSlot slot : MTKSubscribeEvent.SLOTS) {
-            Optional<InvincibleCapability> capability = livingEntity.getItemBySlot(slot).getCapability(MTKCapabilities.INVINCIBLE).resolve();
-            if (capability.isPresent()) {
+        for (EquipmentSlot slot : MTKSubscribeEvent.ARMOR_SLOTS) {
+            if (CapabilityUtil.isPresent(livingEntity.getItemBySlot(slot), MTKCapabilities.INVINCIBLE)) {
                 isCancel = true;
                 break;
             }
@@ -33,16 +34,48 @@ public class MTKEventHelper {
         event.setCanceled(isCancel);
     }
 
-    public static <T> void execute(Capability<T> cap, ItemStack stack, NonNullConsumer<? super T> consumer) {
-        stack.getCapability(cap).ifPresent(consumer);
-    }
-
-    public static <T extends IDataAttachment> boolean attachmentExecute(ItemStack stack, Capability<T> capability, Function<T, Boolean> function) {
+    public static boolean attachmentExecute(ItemStack stack, Function<IDataAttachment, Boolean> function) {
         if (stack.isEmpty()) {
             return false;
         }
 
-        T t = stack.getCapability(capability).resolve().orElseThrow(() -> new IllegalStateException("Capability " + capability + " is not attached to ItemStack: " + stack));
-        return function.apply(t);
+        for (CapabilityType<?, ?> capability : MTKCapabilityList.CAPABILITIES) {
+            return attachmentExecute(stack, capability.getCapability(), function);
+        }
+
+        return false;
+    }
+
+    public static boolean attachmentExecute(ItemStack stack, Capability<?> capability, Function<IDataAttachment, Boolean> function) {
+        if (stack.isEmpty() || !CapabilityUtil.isPresent(stack, capability)) {
+            return false;
+        }
+
+        Object object = CapabilityUtil.get(stack, capability);
+        if (object instanceof IDataAttachment dataAttachment) {
+            return function.apply(dataAttachment);
+        }
+        return false;
+    }
+
+    public static void addHoverText(ItemStack stack, Consumer<IUseHoverText> consumer) {
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        for (CapabilityType<?, ?> capability : MTKCapabilityList.CAPABILITIES) {
+            addHoverText(stack, capability.getCapability(), consumer);
+        }
+    }
+
+    public static void addHoverText(ItemStack stack, Capability<?> capability, Consumer<IUseHoverText> consumer) {
+        if (stack.isEmpty() || !CapabilityUtil.isPresent(stack, capability)) {
+            return;
+        }
+
+        Object object = CapabilityUtil.get(stack, capability);
+        if (object instanceof IUseHoverText useHoverText) {
+            consumer.accept(useHoverText);
+        }
     }
 }

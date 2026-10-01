@@ -2,7 +2,9 @@ package com.takoy3466.manaitamtk.item.tool;
 
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
 import com.takoy3466.manaitamtk.capability.MTKSwordCapability;
+import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.util.WeaponUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -20,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class ToolManaitaSword extends SwordItem implements ISimpleCapability<MTKSwordCapability> {
+public class ToolManaitaSword extends SwordItem implements ISimpleCapability<MTKSwordCapability, Boolean> {
     private final Component KEY = Component.literal("Press Shift + ");
 
     public ToolManaitaSword() {
@@ -54,4 +56,8 @@ public class ToolManaitaSword extends SwordItem implements ISimpleCapability<MTK
     }
 
 
+    @Override
+    public CapabilityType<MTKSwordCapability, Boolean> getCapabilityType() {
+        return MTKCapabilities.KILL_SWORD;
+    }
 }

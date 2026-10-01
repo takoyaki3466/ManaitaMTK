@@ -1,8 +1,8 @@
 package com.takoy3466.manaitamtk.item.tool;
 
+import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.capability.RangeBreakCapability;
-import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
 import com.takoy3466.manaitamtk.util.WeaponUtil;
 import net.minecraft.ChatFormatting;
@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<RangeBreakCapability> {
+public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<RangeBreakCapability, Integer> {
     private final Component PRESS_TO_SHIFT = Component.translatable("util.manaitamtk.press_to_shift").withStyle(ChatFormatting.GRAY);
     private final Component DESCRIPTION = Component.translatable("item.manaitamtk.manaita_paxel_hover_text");
 
@@ -67,20 +67,16 @@ public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<Ra
         return 2147483647f;
     }
 
-    public Integer getRange(ItemStack stack) {
-        return CapabilityUtil.get(stack, MTKCapabilities.RANGE_BREAK).getData();
-    }
-
     //ピカピカさせる
     @Override
-    public boolean isFoil(ItemStack stack) {
-        return this.getRange(stack) != 1;
+    public boolean isFoil(@NotNull ItemStack stack) {
+        return getCapabilityValue(stack) != 1;
     }
 
     //ホバーテキストをツールに表示する
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
-        int range = this.getRange(stack);
+        int range = getCapabilityValue(stack);
         list.add(Component.literal("MODE : " + range + " x " + range)
                 .withStyle(ChatFormatting.GRAY));
         if (level == null) return;
@@ -96,5 +92,10 @@ public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<Ra
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
         return this.initCapability(stack, new RangeBreakCapability(1));
+    }
+
+    @Override
+    public CapabilityType<RangeBreakCapability, Integer> getCapabilityType() {
+        return MTKCapabilities.RANGE_BREAK;
     }
 }

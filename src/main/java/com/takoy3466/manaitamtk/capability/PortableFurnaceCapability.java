@@ -1,8 +1,6 @@
 package com.takoy3466.manaitamtk.capability;
 
-import com.takoy3466.manaitamtk.capability.api.AbstractCapability;
-import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
-import com.takoy3466.manaitamtk.capability.api.IHasSelfType;
+import com.takoy3466.manaitamtk.capability.api.*;
 import com.takoy3466.manaitamtk.core.helper.MTKContainerHelper;
 import com.takoy3466.manaitamtk.core.interfaces.IMTKMultiple;
 import com.takoy3466.manaitamtk.core.mtkTier.MTKTier;
@@ -60,7 +58,7 @@ public class PortableFurnaceCapability extends AbstractCapability<Boolean> imple
 
     @Override
     public Capability<PortableFurnaceCapability> getSelfType() {
-        return MTKCapabilities.PORTABLE_FURNACE;
+        return MTKCapabilities.PORTABLE_FURNACE.getCapability();
     }
 
     public MTKItemStackHandler getHandler() {

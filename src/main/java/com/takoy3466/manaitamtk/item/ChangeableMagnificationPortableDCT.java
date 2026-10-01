@@ -1,5 +1,6 @@
 package com.takoy3466.manaitamtk.item;
 
+import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.capability.MultipleCapability;
 import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
@@ -25,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class ChangeableMagnificationPortableDCT extends Item implements ISimpleCapability<MultipleCapability>, IHasMenuProvider<MTKCraftingTableMenu> {
+public class ChangeableMagnificationPortableDCT extends Item implements ISimpleCapability<MultipleCapability, Integer>, IHasMenuProvider<MTKCraftingTableMenu> {
     public ChangeableMagnificationPortableDCT() {
         super(new Properties()
                 .rarity(Rarity.EPIC)
@@ -35,36 +36,36 @@ public class ChangeableMagnificationPortableDCT extends Item implements ISimpleC
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
-            return this.openMenu(level, serverPlayer, "craft " + getMagnification(serverPlayer.getItemInHand(hand)) + "x", hand);
+            return this.openMenu(level, serverPlayer, "craft " + getCapabilityValue(serverPlayer.getItemInHand(hand)) + "x", hand);
         }
         return InteractionResultHolder.pass(player.getItemInHand(hand));
     }
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.initCapability(stack, new MultipleCapability(getMagnification(stack)));
+        return this.initCapability(stack, new MultipleCapability(1));
     }
 
     @Override
     public boolean isFoil(@NotNull ItemStack stack) {
-        return getMagnification(stack) > 1;
+        return getCapabilityValue(stack) > 1;
     }
 
     //ホバーテキストをツールに表示する
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> list, TooltipFlag flag) {
-        list.add(Component.literal("MODE : " + getMagnification(stack) + "x")
+        list.add(Component.literal("MODE : " + getCapabilityValue(stack) + "x")
                 .withStyle(ChatFormatting.WHITE)
         );
     }
 
     @Override
     public MTKCraftingTableMenu setMenu(int id, Inventory inv, Player player, ItemStack stack) {
-        return new MTKCraftingTableMenu(id, inv, this.createAccess(player), getMagnification(stack));
+        return new MTKCraftingTableMenu(id, inv, this.createAccess(player), getCapabilityValue(stack));
     }
 
-    private int getMagnification(ItemStack stack) {
-        MultipleCapability capability = CapabilityUtil.get(stack, MTKCapabilities.MULTIPLE);
-        return capability.getData();
+    @Override
+    public CapabilityType<MultipleCapability, Integer> getCapabilityType() {
+        return MTKCapabilities.MULTIPLE;
     }
 }

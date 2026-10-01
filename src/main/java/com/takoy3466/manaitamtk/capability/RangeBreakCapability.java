@@ -1,9 +1,6 @@
 package com.takoy3466.manaitamtk.capability;
 
-import com.takoy3466.manaitamtk.capability.api.AbstractCapability;
-import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
-import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
-import com.takoy3466.manaitamtk.capability.api.IHasSelfType;
+import com.takoy3466.manaitamtk.capability.api.*;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.util.ToolUtil;
 import net.minecraft.core.BlockPos;
@@ -34,7 +31,7 @@ public class RangeBreakCapability extends AbstractCapability<Integer> implements
 
     @Override
     public Capability<RangeBreakCapability> getSelfType() {
-        return MTKCapabilities.RANGE_BREAK;
+        return MTKCapabilities.RANGE_BREAK.getCapability();
     }
 
     @Override

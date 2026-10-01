@@ -1,10 +1,7 @@
 package com.takoy3466.manaitamtk.capability;
 
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
-import com.takoy3466.manaitamtk.capability.api.AbstractCapability;
-import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
-import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
-import com.takoy3466.manaitamtk.capability.api.IHasSelfType;
+import com.takoy3466.manaitamtk.capability.api.*;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -34,7 +31,7 @@ public class MultipleCapability extends AbstractCapability<Integer> implements I
 
     @Override
     public Capability<MultipleCapability> getSelfType() {
-        return MTKCapabilities.MULTIPLE;
+        return MTKCapabilities.MULTIPLE.getCapability();
     }
 
     @Override

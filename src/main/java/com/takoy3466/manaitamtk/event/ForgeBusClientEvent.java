@@ -43,11 +43,14 @@ public class ForgeBusClientEvent {
     @SubscribeEvent
     public static void onKeyInput(InputEvent.Key event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null) return;
-        Item item = minecraft.player.getMainHandItem().getItem();
+        if (minecraft.player == null || minecraft.level == null) {
+            return;
+        }
 
-        boolean hasItem = item == ItemsInit.MANAITA_PICKAXE.get() || item == ItemsInit.MANAITA_PAXEL.get();
-        if (!hasItem) return;
+        if (!CapabilityUtil.isPresent(minecraft.player.getMainHandItem(), MTKCapabilities.RANGE_BREAK)) {
+            return;
+        }
+
         if (MTKKeyMappings.MTKSwitcherOpenKey.matches(event.getKey(), event.getScanCode())) {
             if (event.getAction() == GLFW.GLFW_PRESS) {
                 minecraft.setScreen(new MTKSwitcherScreen());
@@ -109,8 +112,7 @@ public class ForgeBusClientEvent {
         }
 
         if (CapabilityUtil.isPresent(stack, MTKCapabilities.RANGE_BREAK)) {
-            RangeBreakCapability capability = CapabilityUtil.get(stack, MTKCapabilities.RANGE_BREAK);
-            MTKSwitcherScreen.MTKIcon mtkIcon = MTKSwitcherScreen.MTKIcon.getFromRange(capability.getData());
+            MTKSwitcherScreen.MTKIcon mtkIcon = MTKSwitcherScreen.MTKIcon.getFromRange(CapabilityUtil.getValue(stack, MTKCapabilities.RANGE_BREAK));
             graphics.blit(FLAME_TEXTURE , FLAME_X, FLAME_Y , 0, 0 , 24, 24 , 24, 24);
             graphics.renderItem(mtkIcon.getRenderStack(), FLAME_X + 4, FLAME_Y + 4);
         }
@@ -118,9 +120,8 @@ public class ForgeBusClientEvent {
         if (CapabilityUtil.isPresent(stack, MTKCapabilities.MULTIPLE)) {
             graphics.blit(FLAME_TEXTURE , FLAME_X, FLAME_Y , 0, 0 , 24, 24 , 24, 24);
             ItemStack renderStack;
-            MultipleCapability capability = CapabilityUtil.get(stack, MTKCapabilities.MULTIPLE);
 
-            switch (capability.getData()) {
+            switch (CapabilityUtil.getValue(stack, MTKCapabilities.MULTIPLE)) {
                 case 4 -> renderStack = Items.STONE.getDefaultInstance();
                 case 8 -> renderStack = Items.IRON_INGOT.getDefaultInstance();
                 case 16 -> renderStack = Items.GOLD_INGOT.getDefaultInstance();
@@ -133,8 +134,7 @@ public class ForgeBusClientEvent {
         }
 
         if (CapabilityUtil.isPresent(stack, MTKCapabilities.KILL_SWORD)) {
-            MTKSwordCapability capability = CapabilityUtil.get(stack, MTKCapabilities.KILL_SWORD);
-            boolean isKillAll = capability.getData();
+            boolean isKillAll = CapabilityUtil.getValue(stack, MTKCapabilities.KILL_SWORD);
             int xSword = minecraft.getWindow().getGuiScaledWidth() / 2 - minecraft.font.width(isKillAll? SWORD_TEXT_ALL.getString() : SWORD_TEXT_ENEMY.getString()) / 2;
             int ySword = minecraft.getWindow().getGuiScaledHeight() - 49 - minecraft.font.lineHeight;
             graphics.drawString(minecraft.font, isKillAll? SWORD_TEXT_ALL : SWORD_TEXT_ENEMY, xSword, ySword, isKillAll? Color.RED.getRGB() : Color.GRAY.getRGB());

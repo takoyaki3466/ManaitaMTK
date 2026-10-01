@@ -44,7 +44,7 @@ public class MTKSwordCapability extends AbstractCapability<Boolean> implements I
 
     @Override
     public Capability<MTKSwordCapability> getSelfType() {
-        return MTKCapabilities.KILL_SWORD;
+        return MTKCapabilities.KILL_SWORD.getCapability();
     }
 
     @Override

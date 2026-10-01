@@ -1,6 +1,7 @@
 package com.takoy3466.manaitamtk.event;
 
 import com.takoy3466.manaitamtk.capability.FlyCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.init.EnchantmentsInit;
 import net.minecraft.core.BlockPos;
@@ -97,7 +98,7 @@ public class MTKSubscribeEvent {
         if (event.getLevel().isClientSide() || event.getItemStack().isEmpty()) {
             return;
         }
-        boolean isCancel = MTKEventHelper.attachmentExecute(event.getItemStack(), MTKCapabilities.KILL_SWORD,
+        boolean isCancel = MTKEventHelper.attachmentExecute(event.getItemStack(),
                 cap -> cap.onRightClickItem(event.getLevel(), event.getPos(), event.getEntity(), event.getHand())
         );
         event.setCanceled(isCancel);
@@ -115,13 +116,13 @@ public class MTKSubscribeEvent {
         }
 
         for (EquipmentSlot slot : EquipmentSlot.values()) {
-            MTKEventHelper.attachmentExecute(player.getItemInHand(event.player.getUsedItemHand()), MTKCapabilities.INVINCIBLE,
+            MTKEventHelper.attachmentExecute(player.getItemInHand(event.player.getUsedItemHand()),
                     cap -> cap.onInvTick(player.level(), player, slot)
             );
         }
     }
 
-    public static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    public static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     @SubscribeEvent
     public static void onLivingEquipmentChange(LivingEquipmentChangeEvent event) {
@@ -130,8 +131,8 @@ public class MTKSubscribeEvent {
             return;
         }
 
-        for (EquipmentSlot slot : SLOTS) {
-            MTKEventHelper.attachmentExecute(entity.getItemBySlot(slot), MTKCapabilities.FLY,
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            MTKEventHelper.attachmentExecute(entity.getItemBySlot(slot),
                     cap -> cap.onLivingEquipmentChange(entity.level(), entity, event.getFrom(), event.getTo())
             );
         }
@@ -142,14 +143,10 @@ public class MTKSubscribeEvent {
         if (event.getEntity() == null || event.getEntity().level().isClientSide()) {
             return;
         }
+
         ItemStack stack = event.getItemStack();
-        if (stack.isEmpty()) {
-            return;
-        }
 
-        FlyCapability flyCapability = stack.getCapability(MTKCapabilities.FLY).resolve().orElseThrow(() -> new IllegalStateException("Capability " + MTKCapabilities.FLY + " is not attached to ItemStack: " + stack));
-
-        event.getToolTip().add(flyCapability.appendHoverText(stack));
+        MTKEventHelper.addHoverText(stack, useHoverText -> useHoverText.appendHoverText(stack));
     }
 
     @SubscribeEvent

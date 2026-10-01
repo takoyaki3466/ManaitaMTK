@@ -44,7 +44,8 @@ public class PacketKeyInput implements IMTKPacket {
                 return;
             }
 
-            MTKEventHelper.attachmentExecute(serverPlayer.getItemBySlot(slot), MTKCapabilities.KILL_SWORD, cap -> cap.onKeyDown(serverPlayer.level(), serverPlayer, key, scanCode, action, slot));
+            MTKEventHelper.attachmentExecute(serverPlayer.getItemBySlot(slot),
+                    cap -> cap.onKeyDown(serverPlayer.level(), serverPlayer, key, scanCode, action, slot));
         });
     }
 
