@@ -1,7 +1,7 @@
 package com.takoy3466.manaitamtk.item.tool;
 
-import com.takoy3466.manaitamtk.config.MTKConfig;
 import com.takoy3466.manaitamtk.capability.SpreadGrowCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityProviders;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
@@ -19,7 +19,7 @@ public class ToolManaitaHoe extends HoeItem implements ISimpleCapability<SpreadG
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.initCapability(stack, new SpreadGrowCapability(MTKConfig.CROP_GROWTH_RADIUS.get()));
+        return CapabilityProviders.of(new SpreadGrowCapability(stack));
     }
 
 

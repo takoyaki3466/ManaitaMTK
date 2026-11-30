@@ -1,7 +1,7 @@
 package com.takoy3466.manaitamtk.event;
 
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
-import com.takoy3466.manaitamtk.KeyMapping.MTKKeys;
+import com.takoy3466.manaitamtk.core.MTKKeyAction;
 import com.takoy3466.manaitamtk.ManaitaMTK;
 import com.takoy3466.manaitamtk.core.MTKScreenId;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
@@ -31,6 +31,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -64,10 +65,15 @@ public class ForgeBusClientEvent {
 
     @SubscribeEvent
     public static void onKeyInputEvent(InputEvent.Key event) {
-        if (MTKKeys.MAPPINGS.stream().anyMatch(keyMapping -> keyMapping.matches(event.getKey(), event.getScanCode()))) {
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                MTKNetwork.sendToServer(new PacketKeyInput(event.getKey(), event.getScanCode(), event.getAction(), slot));
-            }
+        Minecraft minecraft = Minecraft.getInstance();
+        // 押した瞬間だけ(長押しのリピートでは送らない)。チャット入力中などGUIを開いている間も送らない
+        if (event.getAction() != GLFW.GLFW_PRESS || minecraft.player == null || minecraft.screen != null) {
+            return;
+        }
+
+        MTKKeyAction action = MTKKeyMappings.getAction(event.getKey(), event.getScanCode());
+        if (action != null && action.shouldSendToServer()) {
+            MTKNetwork.sendToServer(new PacketKeyInput(action));
         }
     }
 
@@ -83,7 +89,12 @@ public class ForgeBusClientEvent {
     }
 
     @SubscribeEvent
-    public static void onRenderGuiOverlayEvent(RenderGuiOverlayEvent event) {
+    public static void onRenderGuiOverlayEvent(RenderGuiOverlayEvent.Post event) {
+        // 全オーバーレイの Pre/Post で毎回描かないよう、ホットバーの描画後だけにする
+        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) {
+            return;
+        }
+
         ResourceLocation FLAME_TEXTURE = new ResourceLocation(ManaitaMTK.MOD_ID, "textures/gui/switch_flame.png");
         Component SWORD_TEXT_ENEMY = Component.translatable("gui.overlay.sword.enemy_die");
         Component SWORD_TEXT_ALL = Component.translatable("gui.overlay.sword.all_die");

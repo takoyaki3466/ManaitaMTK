@@ -1,6 +1,7 @@
 package com.takoy3466.manaitamtk.item.tool;
 
 import com.takoy3466.manaitamtk.capability.WoodReverseCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityProviders;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
@@ -27,7 +28,7 @@ public class ToolManaitaAxe extends AxeItem implements ISimpleCapability<WoodRev
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.initCapability(stack, new WoodReverseCapability());
+        return CapabilityProviders.of(new WoodReverseCapability(stack));
     }
 
     @Override

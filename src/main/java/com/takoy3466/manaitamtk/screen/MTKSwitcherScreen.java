@@ -4,9 +4,10 @@ import com.google.common.collect.Lists;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
 import com.takoy3466.manaitamtk.ManaitaMTK;
+import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.network.MTKNetwork;
 import com.takoy3466.manaitamtk.network.PacketRangeBreak;
-import com.takoy3466.manaitamtk.network.client.PacketRequestRange;
+import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
@@ -64,7 +65,7 @@ public class MTKSwitcherScreen extends Screen {
             this.setFirstMousePos = true;
         }
         boolean $$6 = this.firstMouseX == x && this.firstMouseY == y;
-        Iterator iterator = this.slots.iterator();
+        Iterator<?> iterator = this.slots.iterator();
 
         while(iterator.hasNext()) {
             if (iterator.next() instanceof MTKIconSlot mtkSlot){
@@ -92,12 +93,13 @@ public class MTKSwitcherScreen extends Screen {
     private void setDefault() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) {
-            MTKNetwork.sendToServer(new PacketRequestRange());
-            if (this.previousMode == null) {
-                this.previousMode = MTKIcon.ONE;
+            // 値はItemStackのNBTとして同期済みなので、クライアントの手持ちアイテムから直接読める
+            Integer range = CapabilityUtil.getValue(minecraft.player.getMainHandItem(), MTKCapabilities.RANGE_BREAK);
+            if (range != null) {
+                this.previousMode = MTKIcon.getFromRange(range);
             }
-
-        }else if (this.previousMode == null) {
+        }
+        if (this.previousMode == null) {
             this.previousMode = MTKIcon.ONE;
         }
     }

@@ -1,12 +1,11 @@
 package com.takoy3466.manaitamtk.capability;
 
-import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
 import com.takoy3466.manaitamtk.capability.api.*;
+import com.takoy3466.manaitamtk.core.MTKKeyAction;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.util.WeaponUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -22,24 +21,16 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.function.Predicate;
 
+/**
+ * 値(Boolean)は「全生物を対象にするか(true) / 敵のみか(false)」を表します。
+ */
 public class MTKSwordCapability extends AbstractCapability<Boolean> implements IDataAttachment, IUseHoverText, IHasSelfType<MTKSwordCapability> {
-    private final Component SWORD_TEXT_ENEMY = Component.translatable("gui.overlay.sword.enemy_die").withStyle(ChatFormatting.WHITE);
-    private final Component SWORD_TEXT_ALL = Component.translatable("gui.overlay.sword.all_die").withStyle(ChatFormatting.RED);
-    private final Component MODE = Component.translatable("item.manaitamtk.manaita_sword.hover_text_mode");
+    private static final Component SWORD_TEXT_ENEMY = Component.translatable("gui.overlay.sword.enemy_die").withStyle(ChatFormatting.WHITE);
+    private static final Component SWORD_TEXT_ALL = Component.translatable("gui.overlay.sword.all_die").withStyle(ChatFormatting.RED);
+    private static final Component MODE = Component.translatable("item.manaitamtk.manaita_sword.hover_text_mode");
 
-    public MTKSwordCapability(Boolean data) {
-        super(data, "isKillAll");
-    }
-
-    @Override
-    public CompoundTag put(CompoundTag tag) {
-        tag.putBoolean(getTagName(), getData());
-        return tag;
-    }
-
-    @Override
-    public void set(CompoundTag tag) {
-        setData(tag.getBoolean(getTagName()));
+    public MTKSwordCapability(ItemStack stack) {
+        super(stack, "isKillAll", CapabilityDataTypes.BOOLEAN, false);
     }
 
     @Override
@@ -49,19 +40,14 @@ public class MTKSwordCapability extends AbstractCapability<Boolean> implements I
 
     @Override
     public boolean onRightClickItem(@NotNull Level level, @NotNull BlockPos pos, @NotNull Entity interactEntity, InteractionHand hand) {
-        System.out.println("MTKSwordSync#onRightClickItem");
-
         if (level.isClientSide() || !(interactEntity instanceof Player player)) {
             return false;
         }
 
-        ItemStack stack = player.getItemInHand(hand);
-        MTKSwordCapability capability = CapabilityUtil.get(stack, getSelfType());
+        Predicate<LivingEntity> allEntity = entity -> entity != player;
+        Predicate<LivingEntity> onlyEnemy = entity -> entity != player && entity instanceof Enemy;
 
-        Predicate<LivingEntity> allEntity = entity -> (entity != player) && (entity instanceof LivingEntity);
-        Predicate<LivingEntity> onlyEnemy = entity -> (entity != player) && (entity instanceof Enemy);
-
-        List<LivingEntity> targets = capability.getData() ? WeaponUtil.selectTargets(LivingEntity.class, level, player, 50, allEntity) : WeaponUtil.selectTargets(LivingEntity.class, level, player, 50, onlyEnemy);
+        List<LivingEntity> targets = WeaponUtil.selectTargets(LivingEntity.class, level, player, 50, getData() ? allEntity : onlyEnemy);
 
         WeaponUtil.lightningStriker(targets, level, player);
 
@@ -69,26 +55,20 @@ public class MTKSwordCapability extends AbstractCapability<Boolean> implements I
     }
 
     @Override
-    public boolean onKeyDown(@NotNull Level level, @NotNull Entity interactEntity, int key, int scanCode, int action, EquipmentSlot slot) {
-        if (!(interactEntity instanceof Player player)) {
+    public boolean onKeyDown(@NotNull Level level, @NotNull Entity interactEntity, MTKKeyAction action, EquipmentSlot slot) {
+        if (level.isClientSide() || action != MTKKeyAction.SWITCH_EXTERMINATION || slot.getType() != EquipmentSlot.Type.HAND) {
             return false;
         }
-        if (MTKKeyMappings.SwitchExterminationKey.consumeClick() && player.isSteppingCarefully()) {
-            ItemStack stack = player.getItemBySlot(slot);
-            MTKSwordCapability capability = CapabilityUtil.get(stack, getSelfType());
-            capability.setData(!capability.getData());
+        if (!(interactEntity instanceof Player player) || !player.isShiftKeyDown()) {
+            return false;
         }
 
-        return true;
+        setData(!getData());
+        return false;
     }
 
     @Override
     public Component appendHoverText(ItemStack stack) {
-        MTKSwordCapability capability = CapabilityUtil.get(stack, getSelfType());
-        if (capability.getData()) {
-            return Component.literal(this.MODE.getString() + this.SWORD_TEXT_ALL.getString());
-        } else {
-            return Component.literal(this.MODE.getString() + this.SWORD_TEXT_ENEMY.getString());
-        }
+        return Component.literal(MODE.getString() + (getData() ? SWORD_TEXT_ALL : SWORD_TEXT_ENEMY).getString());
     }
 }

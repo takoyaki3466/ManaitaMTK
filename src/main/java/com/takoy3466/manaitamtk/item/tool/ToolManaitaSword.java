@@ -2,6 +2,7 @@ package com.takoy3466.manaitamtk.item.tool;
 
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
 import com.takoy3466.manaitamtk.capability.MTKSwordCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityProviders;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
@@ -52,7 +53,7 @@ public class ToolManaitaSword extends SwordItem implements ISimpleCapability<MTK
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.initCapability(stack, new MTKSwordCapability(false));
+        return CapabilityProviders.of(new MTKSwordCapability(stack));
     }
 
 

@@ -1,6 +1,7 @@
 package com.takoy3466.manaitamtk.capability;
 
-import com.takoy3466.manaitamtk.capability.api.*;
+import com.takoy3466.manaitamtk.ManaitaMTK;
+import com.takoy3466.manaitamtk.capability.api.IHasSelfType;
 import com.takoy3466.manaitamtk.core.helper.MTKContainerHelper;
 import com.takoy3466.manaitamtk.core.interfaces.IMTKMultiple;
 import com.takoy3466.manaitamtk.core.mtkTier.MTKTier;
@@ -13,8 +14,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.RecipeHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,18 +25,24 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.INBTSerializable;
 import net.minecraftforge.items.ItemStackHandler;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
 
-public class PortableFurnaceCapability extends AbstractCapability<Boolean> implements RecipeHolder, IMTKMultiple, IDataAttachment, IHasSelfType<PortableFurnaceCapability> {
+/**
+ * 携帯かまどの状態(スロット・燃焼時間など)を持つCapabilityです。
+ * 状態が大きく毎tick変わるので NBT窓口方式ではなく、ForgeCaps に保存する方式(CapabilityProviders#serializable)を使います。
+ * クライアントへの表示はメニューのスロット/ContainerData同期で行います。
+ */
+public class PortableFurnaceCapability implements INBTSerializable<CompoundTag>, RecipeHolder, IMTKMultiple, IHasSelfType<PortableFurnaceCapability> {
     private final String LIT_TIME = "LitTime";
     private final String LIT_DURATION = "litDuration";
     private final String COOKING_PROGRESS = "cookingProgress";
     private final String COOK_TIME_TOTAL = "cookTimeTotal";
     private final String RECIPE_USED = "RecipesUsed";
+    public static final String LEGACY_TAG = ManaitaMTK.MOD_ID;
 
     private final RecipeManager.CachedCheck<Container, ? extends AbstractCookingRecipe> quickCheck = RecipeManager.createCheck(RecipeType.SMELTING);
     private final RecipeType<? extends AbstractCookingRecipe> recipeType = RecipeType.SMELTING;
@@ -51,9 +56,15 @@ public class PortableFurnaceCapability extends AbstractCapability<Boolean> imple
     private int cookingTotalTime;
     private final MTKTier mtkTier;
 
-    public PortableFurnaceCapability(MTKTier mtkTier) {
-        super(true, "LitTime");
+    public PortableFurnaceCapability(ItemStack stack, MTKTier mtkTier) {
         this.mtkTier = mtkTier;
+
+        // 1.7.4 までは stack.tag.manaitamtk に保存していたので、あればそこから読み込む(旧ワールド互換)。
+        // ForgeCaps に保存済みのデータがある場合は、この後 deserializeNBT で上書きされる。
+        CompoundTag legacy = stack.getTagElement(LEGACY_TAG);
+        if (legacy != null) {
+            set(legacy);
+        }
     }
 
     @Override
@@ -112,17 +123,6 @@ public class PortableFurnaceCapability extends AbstractCapability<Boolean> imple
     private MTKContainer getContainer() {
         this.mtkContainer.setItem(0, this.handler.getStackInSlot(0));
         return this.mtkContainer;
-    }
-
-    @Override
-    public boolean onInvTick(@NotNull Level level, @NotNull Entity tickEntity, EquipmentSlot slot) {
-        if (level.isClientSide()) {
-            return false;
-        }
-
-        tick(level);
-
-        return false;
     }
 
     public void tick(Level level) {
@@ -254,6 +254,15 @@ public class PortableFurnaceCapability extends AbstractCapability<Boolean> imple
     }
 
     @Override
+    public CompoundTag serializeNBT() {
+        return put(new CompoundTag());
+    }
+
+    @Override
+    public void deserializeNBT(CompoundTag tag) {
+        set(tag);
+    }
+
     public CompoundTag put(CompoundTag tag) {
         MTKContainerHelper.saveHandler(tag, this.handler);
         tag.putInt(LIT_TIME, this.litTime);
@@ -266,13 +275,13 @@ public class PortableFurnaceCapability extends AbstractCapability<Boolean> imple
         return tag;
     }
 
-    @Override
     public void set(CompoundTag tag) {
         MTKContainerHelper.loadHandler(tag, this.handler);
         this.litTime = tag.getInt(LIT_TIME);
         this.litDuration = tag.getInt(LIT_DURATION);
         this.cookingProgress = tag.getInt(COOKING_PROGRESS);
         this.cookingTotalTime = tag.getInt(COOK_TIME_TOTAL);
+        this.recipesUsed.clear();
         CompoundTag compoundtag = tag.getCompound(RECIPE_USED);
         Iterator iterator = compoundtag.getAllKeys().iterator();
 

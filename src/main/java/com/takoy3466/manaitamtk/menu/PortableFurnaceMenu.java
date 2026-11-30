@@ -1,14 +1,11 @@
 package com.takoy3466.manaitamtk.menu;
 
-import com.takoy3466.manaitamtk.ManaitaMTK;
 import com.takoy3466.manaitamtk.capability.api.PortableFurnaceData;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.capability.PortableFurnaceCapability;
 import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.core.helper.MTKMenuHelper;
-import com.takoy3466.manaitamtk.core.interfaces.IHasCapability;
 import com.takoy3466.manaitamtk.util.slot.*;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -22,14 +19,13 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.common.ForgeHooks;
 import org.jetbrains.annotations.NotNull;
 
-public class PortableFurnaceMenu extends AbstractContainerMenu implements IHasCapability {
+public class PortableFurnaceMenu extends AbstractContainerMenu {
     private final PortableFurnaceCapability furnace;
     private final ContainerData containerData;
     private final Player player;
     private final RecipeType<? extends AbstractCookingRecipe> recipeType;
     private final ItemStack stack;
 
-    @SuppressWarnings("unchecked")
     public PortableFurnaceMenu(int id, Inventory playerInventory, ItemStack stack) {
         super(MenuType.FURNACE, id);
         this.player = playerInventory.player;
@@ -125,11 +121,11 @@ public class PortableFurnaceMenu extends AbstractContainerMenu implements IHasCa
     @Override
     public void removed(@NotNull Player player) {
         super.removed(player);
-        CompoundTag tag = this.stack.getOrCreateTag();
-        if (CapabilityUtil.isPresent(stack, MTKCapabilities.PORTABLE_FURNACE)) {
-            PortableFurnaceCapability capability = CapabilityUtil.get(stack, MTKCapabilities.PORTABLE_FURNACE);
-            tag.put(ManaitaMTK.MOD_ID, capability.serializeNBT());
-        }}
+        // 状態は ForgeCaps に保存されるようになったので、1.7.4形式の古いタグは読み込み済みなら消しておく
+        if (!player.level().isClientSide() && this.stack.getTagElement(PortableFurnaceCapability.LEGACY_TAG) != null) {
+            this.stack.removeTagKey(PortableFurnaceCapability.LEGACY_TAG);
+        }
+    }
 
     public boolean isLit() {
         return this.containerData.get(0) > 0;

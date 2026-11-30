@@ -1,6 +1,6 @@
 package com.takoy3466.manaitamtk.network;
 
-import com.takoy3466.manaitamtk.init.MTKCapabilities;
+import com.takoy3466.manaitamtk.core.MTKKeyAction;
 import com.takoy3466.manaitamtk.core.interfaces.IMTKPacket;
 import com.takoy3466.manaitamtk.event.MTKEventHelper;
 import net.minecraft.network.FriendlyByteBuf;
@@ -10,58 +10,45 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
+/**
+ * クライアント → サーバー。キー操作を送り、プレイヤーの全装備スロットのアイテムに onKeyDown を配ります。
+ */
 public class PacketKeyInput implements IMTKPacket {
-    private final int key;
-    private final int scanCode;
-    private final int action;
-    private final EquipmentSlot slot;
+    private final MTKKeyAction action;
 
-    public PacketKeyInput(int key, int scanCode, int action, EquipmentSlot slot) {
-        this.key = key;
-        this.scanCode = scanCode;
+    public PacketKeyInput(MTKKeyAction action) {
         this.action = action;
-        this.slot = slot;
     }
 
     @Override
     public void encode(FriendlyByteBuf buf) {
-        buf.writeInt(key);
-        buf.writeInt(scanCode);
-        buf.writeInt(action);
-        buf.writeEnum(slot);
+        buf.writeEnum(action);
     }
 
     public static PacketKeyInput decode(FriendlyByteBuf buf) {
-        return new PacketKeyInput(buf.readInt(), buf.readInt(), buf.readInt(), buf.readEnum(EquipmentSlot.class));
+        return new PacketKeyInput(buf.readEnum(MTKKeyAction.class));
     }
 
     @Override
     public void handle(Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            ServerPlayer serverPlayer = ctx.get().getSender();
+        NetworkEvent.Context context = ctx.get();
 
-            if (serverPlayer == null) {
+        context.enqueueWork(() -> {
+            ServerPlayer serverPlayer = context.getSender();
+            if (serverPlayer == null || !action.shouldSendToServer()) {
                 return;
             }
 
-            MTKEventHelper.attachmentExecute(serverPlayer.getItemBySlot(slot),
-                    cap -> cap.onKeyDown(serverPlayer.level(), serverPlayer, key, scanCode, action, slot));
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                MTKEventHelper.attachmentExecute(serverPlayer.getItemBySlot(slot),
+                        cap -> cap.onKeyDown(serverPlayer.level(), serverPlayer, action, slot));
+            }
         });
+
+        context.setPacketHandled(true);
     }
 
-    public int getKey() {
-        return key;
-    }
-
-    public int getScanCode() {
-        return scanCode;
-    }
-
-    public int getAction() {
+    public MTKKeyAction getAction() {
         return action;
-    }
-
-    public EquipmentSlot getSlot() {
-        return slot;
     }
 }

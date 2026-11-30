@@ -17,7 +17,7 @@ public class KeyMappingRegister {
         return new KeyMappingRegister(modId);
     }
 
-    public KeyMapping register(@NotNull String keyName, @NotNull int key) {
+    public KeyMapping register(@NotNull String keyName, int key) {
         String KEY_NAME = "key." + MOD_ID + "." + keyName;
         KeyMapping keyMapping = new KeyMapping(KEY_NAME, key, KEY_CATEGORIES);
         MTKKeys.MAPPINGS.add(keyMapping);

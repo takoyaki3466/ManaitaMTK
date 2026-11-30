@@ -3,6 +3,7 @@ package com.takoy3466.manaitamtk.item.tool;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.capability.RangeBreakCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityProviders;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
 import com.takoy3466.manaitamtk.util.WeaponUtil;
 import net.minecraft.ChatFormatting;
@@ -91,7 +92,7 @@ public class ToolManaitaPaxel extends TieredItem implements ISimpleCapability<Ra
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.initCapability(stack, new RangeBreakCapability(1));
+        return CapabilityProviders.of(new RangeBreakCapability(stack));
     }
 
     @Override

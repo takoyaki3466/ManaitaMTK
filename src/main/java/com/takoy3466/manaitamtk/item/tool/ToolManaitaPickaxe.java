@@ -3,6 +3,7 @@ package com.takoy3466.manaitamtk.item.tool;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.capability.RangeBreakCapability;
+import com.takoy3466.manaitamtk.capability.api.CapabilityProviders;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -49,7 +50,7 @@ public class ToolManaitaPickaxe extends PickaxeItem implements ISimpleCapability
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.initCapability(stack, new RangeBreakCapability(1));
+        return CapabilityProviders.of(new RangeBreakCapability(stack));
     }
 
     @Override

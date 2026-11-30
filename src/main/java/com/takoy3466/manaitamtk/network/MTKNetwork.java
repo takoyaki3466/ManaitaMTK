@@ -2,8 +2,6 @@ package com.takoy3466.manaitamtk.network;
 
 import com.takoy3466.manaitamtk.ManaitaMTK;
 import com.takoy3466.manaitamtk.core.interfaces.IMTKPacket;
-import com.takoy3466.manaitamtk.network.client.PacketRequestRange;
-import com.takoy3466.manaitamtk.network.client.PacketSyncRange;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,9 +21,6 @@ public class MTKNetwork {
     }
 
     public static void register() {
-
-
-
         registerMessage(PacketScreenOpen.class, PacketScreenOpen::decode);
         registerMessage(PacketOverlay.class, PacketOverlay::decode);
         registerMessage(PacketRightClickStack.class, PacketRightClickStack::decode);
@@ -34,10 +29,7 @@ public class MTKNetwork {
         registerMessage(PacketKeyInput.class, PacketKeyInput::decode);
         registerMessage(PacketRangeBreak.class, PacketRangeBreak::decode);
 
-
-
-        CHANNEL.registerMessage(ID++, PacketRequestRange.class, PacketRequestRange::encode, PacketRequestRange::decode, PacketRequestRange::handle);
-        CHANNEL.registerMessage(ID++, PacketSyncRange.class, PacketSyncRange::encode, PacketSyncRange::decode, PacketSyncRange::handle);
+        // Capabilityの値は ItemStack のNBTに保存しているので、同期用のパケットは不要
     }
 
     public static <MSG> void sendToServer(MSG msg) {

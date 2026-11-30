@@ -1,13 +1,12 @@
 package com.takoy3466.manaitamtk.capability;
 
-import com.takoy3466.manaitamtk.config.MTKConfig;
 import com.takoy3466.manaitamtk.capability.api.*;
+import com.takoy3466.manaitamtk.config.MTKConfig;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.util.ToolUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -20,21 +19,11 @@ import net.minecraftforge.common.capabilities.Capability;
 import org.jetbrains.annotations.NotNull;
 
 public class SpreadGrowCapability extends AbstractCapability<Integer> implements IDataAttachment, IUseHoverText, IHasSelfType<SpreadGrowCapability> {
-    private final Component hoverText = Component.translatable("item.manaitamtk.manaita_hoe.hover_text");
+    private static final Component HOVER_TEXT = Component.translatable("item.manaitamtk.manaita_hoe.hover_text");
 
-    public SpreadGrowCapability(Integer data) {
-        super(data, "radius");
-    }
-
-    @Override
-    public CompoundTag put(CompoundTag tag) {
-        tag.putInt(getTagName(), getData());
-        return tag;
-    }
-
-    @Override
-    public void set(CompoundTag tag) {
-        setData(tag.getInt(getTagName()));
+    public SpreadGrowCapability(ItemStack stack) {
+        // configはアイテム生成時にはまだ読み込まれていないことがあるので、値が必要になった時点で読む
+        super(stack, "radius", CapabilityDataTypes.INT, () -> MTKConfig.CROP_GROWTH_RADIUS.get());
     }
 
     @Override
@@ -52,10 +41,7 @@ public class SpreadGrowCapability extends AbstractCapability<Integer> implements
             return false;
         }
 
-        ItemStack stack = player.getItemInHand(hand);
-        SpreadGrowCapability capability = CapabilityUtil.get(stack, getSelfType());
-
-        ToolUtil.spreadGrow(level, pos, capability.getData());
+        ToolUtil.spreadGrow(level, pos, getData());
         level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
 
         return true;
@@ -63,6 +49,6 @@ public class SpreadGrowCapability extends AbstractCapability<Integer> implements
 
     @Override
     public Component appendHoverText(ItemStack stack) {
-        return Component.literal(hoverText.getString() + MTKConfig.CROP_GROWTH_RADIUS.get()).withStyle(ChatFormatting.GRAY);
+        return Component.literal(HOVER_TEXT.getString() + getData()).withStyle(ChatFormatting.GRAY);
     }
 }

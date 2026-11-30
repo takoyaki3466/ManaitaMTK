@@ -1,7 +1,6 @@
 package com.takoy3466.manaitamtk.network;
 
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.RangeBreakCapability;
 import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.core.interfaces.IMTKPacket;
 import net.minecraft.network.FriendlyByteBuf;
@@ -39,11 +38,13 @@ public class PacketRangeBreak implements IMTKPacket {
                 return;
             }
 
-            ItemStack stack = serverPlayer.getItemBySlot(slot);
-            if (CapabilityUtil.isPresent(stack, MTKCapabilities.RANGE_BREAK)) {
-                RangeBreakCapability capability = CapabilityUtil.get(stack, MTKCapabilities.RANGE_BREAK);
-                capability.setData(range);
+            // 不正な値は無視する(スイッチャーで選べるのは 1,3,5,7,9)
+            if (range < 1 || range > 9 || range % 2 == 0) {
+                return;
             }
+
+            ItemStack stack = serverPlayer.getItemBySlot(slot);
+            CapabilityUtil.setValue(stack, MTKCapabilities.RANGE_BREAK, range);
 
         });
         ctx.get().setPacketHandled(true);

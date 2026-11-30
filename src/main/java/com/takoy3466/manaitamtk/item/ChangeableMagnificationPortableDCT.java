@@ -3,7 +3,7 @@ package com.takoy3466.manaitamtk.item;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.capability.MultipleCapability;
-import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
+import com.takoy3466.manaitamtk.capability.api.CapabilityProviders;
 import com.takoy3466.manaitamtk.core.interfaces.IHasMenuProvider;
 import com.takoy3466.manaitamtk.core.interfaces.ISimpleCapability;
 import com.takoy3466.manaitamtk.menu.MTKCraftingTableMenu;
@@ -43,7 +43,7 @@ public class ChangeableMagnificationPortableDCT extends Item implements ISimpleC
 
     @Override
     public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return this.initCapability(stack, new MultipleCapability(1));
+        return CapabilityProviders.of(new MultipleCapability(stack));
     }
 
     @Override

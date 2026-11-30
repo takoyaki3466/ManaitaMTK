@@ -1,17 +1,17 @@
 package com.takoy3466.manaitamtk.event;
 
 import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
+import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
 import com.takoy3466.manaitamtk.capability.api.IUseHoverText;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.core.MTKCapabilityList;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.event.entity.living.LivingEvent;
 
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -23,59 +23,48 @@ public class MTKEventHelper {
             return;
         }
 
-        boolean isCancel = false;
-        for (EquipmentSlot slot : MTKSubscribeEvent.ARMOR_SLOTS) {
+        for (EquipmentSlot slot : MTKCapabilityEvent.ARMOR_SLOTS) {
             if (CapabilityUtil.isPresent(livingEntity.getItemBySlot(slot), MTKCapabilities.INVINCIBLE)) {
-                isCancel = true;
-                break;
+                event.setCanceled(true);
+                return;
             }
         }
-
-        event.setCanceled(isCancel);
     }
 
+    /**
+     * stackが持つ全ての IDataAttachment なCapabilityに function を実行します。
+     * @return どれか1つでも true(=キャンセル)を返したら true
+     */
     public static boolean attachmentExecute(ItemStack stack, Function<IDataAttachment, Boolean> function) {
         if (stack.isEmpty()) {
             return false;
         }
 
+        boolean isCancel = false;
         for (CapabilityType<?, ?> capability : MTKCapabilityList.CAPABILITIES) {
-            return attachmentExecute(stack, capability.getCapability(), function);
+            Optional<?> optional = CapabilityUtil.getOptional(stack, capability.getCapability());
+            if (optional.isPresent() && optional.get() instanceof IDataAttachment dataAttachment) {
+                // 短絡評価で後続のCapabilityが呼ばれなくならないよう、必ず先に実行する
+                isCancel = function.apply(dataAttachment) | isCancel;
+            }
         }
 
-        return false;
+        return isCancel;
     }
 
-    public static boolean attachmentExecute(ItemStack stack, Capability<?> capability, Function<IDataAttachment, Boolean> function) {
-        if (stack.isEmpty() || !CapabilityUtil.isPresent(stack, capability)) {
-            return false;
-        }
-
-        Object object = CapabilityUtil.get(stack, capability);
-        if (object instanceof IDataAttachment dataAttachment) {
-            return function.apply(dataAttachment);
-        }
-        return false;
-    }
-
+    /**
+     * stackが持つ全ての IUseHoverText なCapabilityに consumer を実行します。
+     */
     public static void addHoverText(ItemStack stack, Consumer<IUseHoverText> consumer) {
         if (stack.isEmpty()) {
             return;
         }
 
         for (CapabilityType<?, ?> capability : MTKCapabilityList.CAPABILITIES) {
-            addHoverText(stack, capability.getCapability(), consumer);
-        }
-    }
-
-    public static void addHoverText(ItemStack stack, Capability<?> capability, Consumer<IUseHoverText> consumer) {
-        if (stack.isEmpty() || !CapabilityUtil.isPresent(stack, capability)) {
-            return;
-        }
-
-        Object object = CapabilityUtil.get(stack, capability);
-        if (object instanceof IUseHoverText useHoverText) {
-            consumer.accept(useHoverText);
+            Optional<?> optional = CapabilityUtil.getOptional(stack, capability.getCapability());
+            if (optional.isPresent() && optional.get() instanceof IUseHoverText useHoverText) {
+                consumer.accept(useHoverText);
+            }
         }
     }
 }

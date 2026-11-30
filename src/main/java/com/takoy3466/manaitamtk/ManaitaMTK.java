@@ -2,6 +2,8 @@ package com.takoy3466.manaitamtk;
 
 import com.takoy3466.manaitamtk.core.MTKBlockList;
 import com.takoy3466.manaitamtk.config.MTKConfig;
+import com.takoy3466.manaitamtk.core.registry.register.CapabilityRegister;
+import com.takoy3466.manaitamtk.event.MTKCapabilityEvent;
 import com.takoy3466.manaitamtk.event.MTKSubscribeEvent;
 import com.takoy3466.manaitamtk.init.*;
 import com.takoy3466.manaitamtk.init.tab.Tabsinit;
@@ -42,7 +44,13 @@ public class ManaitaMTK {
         EnchantmentsInit.ENCHANTMENTS.register(bus);
 
         Tabsinit.TABS.register(bus);
+
+        // Capabilityの登録(MTKCapabilities のstatic初期化 → RegisterCapabilitiesEvent で登録)
+        MTKCapabilities.init();
+        bus.addListener(CapabilityRegister::onRegisterCapabilities);
+
         MinecraftForge.EVENT_BUS.register(MTKSubscribeEvent.class);
+        MinecraftForge.EVENT_BUS.register(MTKCapabilityEvent.class);
 
         MTKNetwork.register();
 

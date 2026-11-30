@@ -1,8 +1,5 @@
 package com.takoy3466.manaitamtk.event;
 
-import com.takoy3466.manaitamtk.capability.FlyCapability;
-import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
-import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.init.EnchantmentsInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -16,10 +13,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.*;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -35,7 +29,7 @@ public class MTKSubscribeEvent {
 
     // 攻撃されたときのイベント
     @SubscribeEvent
-    public void onLivingAttack(LivingAttackEvent event) {
+    public static void onLivingAttack(LivingAttackEvent event) {
         MTKEventHelper.invincibleCancel(event);
     }
 
@@ -91,62 +85,6 @@ public class MTKSubscribeEvent {
 
         // 道具の耐久を減らす
         tool.hurtAndBreak(1, player, player1 -> player1.broadcastBreakEvent(InteractionHand.MAIN_HAND));
-    }
-
-    @SubscribeEvent
-    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (event.getLevel().isClientSide() || event.getItemStack().isEmpty()) {
-            return;
-        }
-        boolean isCancel = MTKEventHelper.attachmentExecute(event.getItemStack(),
-                cap -> cap.onRightClickItem(event.getLevel(), event.getPos(), event.getEntity(), event.getHand())
-        );
-        event.setCanceled(isCancel);
-    }
-
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
-
-        Player player = event.player;
-        if (player.level().isClientSide()) {
-            return;
-        }
-
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            MTKEventHelper.attachmentExecute(player.getItemInHand(event.player.getUsedItemHand()),
-                    cap -> cap.onInvTick(player.level(), player, slot)
-            );
-        }
-    }
-
-    public static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-
-    @SubscribeEvent
-    public static void onLivingEquipmentChange(LivingEquipmentChangeEvent event) {
-        LivingEntity entity = event.getEntity();
-        if (entity == null) {
-            return;
-        }
-
-        for (EquipmentSlot slot : ARMOR_SLOTS) {
-            MTKEventHelper.attachmentExecute(entity.getItemBySlot(slot),
-                    cap -> cap.onLivingEquipmentChange(entity.level(), entity, event.getFrom(), event.getTo())
-            );
-        }
-    }
-
-    @SubscribeEvent
-    public static void onItemTooltip(ItemTooltipEvent event) {
-        if (event.getEntity() == null || event.getEntity().level().isClientSide()) {
-            return;
-        }
-
-        ItemStack stack = event.getItemStack();
-
-        MTKEventHelper.addHoverText(stack, useHoverText -> useHoverText.appendHoverText(stack));
     }
 
     @SubscribeEvent

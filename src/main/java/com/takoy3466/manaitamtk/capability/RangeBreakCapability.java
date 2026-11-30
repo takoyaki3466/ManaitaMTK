@@ -5,28 +5,18 @@ import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import com.takoy3466.manaitamtk.util.ToolUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.capabilities.Capability;
 import org.jetbrains.annotations.NotNull;
 
 public class RangeBreakCapability extends AbstractCapability<Integer> implements IDataAttachment, IHasSelfType<RangeBreakCapability> {
-    public RangeBreakCapability(Integer data) {
-        super(data, "range_break");
-    }
 
-    @Override
-    public CompoundTag put(CompoundTag tag) {
-        tag.putInt(getTagName(), getData());
-        return tag;
-    }
-
-    @Override
-    public void set(CompoundTag tag) {
-        setData(tag.getInt(getTagName()));
+    public RangeBreakCapability(ItemStack stack) {
+        super(stack, "range_break", CapabilityDataTypes.INT, 1);
     }
 
     @Override
@@ -44,9 +34,7 @@ public class RangeBreakCapability extends AbstractCapability<Integer> implements
             return false;
         }
 
-        RangeBreakCapability capability = CapabilityUtil.get(livingEntity.getItemInHand(hand), getSelfType());
-
-        ToolUtil.rangeBreak(level, pos.getX(), pos.getY(), pos.getZ(), livingEntity, capability.getData());
+        ToolUtil.rangeBreak(level, pos.getX(), pos.getY(), pos.getZ(), livingEntity, getData());
 
         return true;
     }
