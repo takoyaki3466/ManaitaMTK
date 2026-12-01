@@ -12,9 +12,11 @@
     "authority.PersistentEntitySectionManagerMixin",
     "authority.PlayerListMixin",
     "authority.PlayerMixin",
+    "authority.ServerGamePacketListenerImplMixin",
     "authority.ServerLevelMixin",
     "authority.ServerPlayerMixin",
     "authority.SynchedEntityDataMixin",
+    "authority.accessor.ChunkMapAccessor",
     "authority.accessor.DataItemAccessor",
     "authority.accessor.EntityAccessor",
     "authority.accessor.EntityLookupInvoker",
@@ -22,10 +24,12 @@
     "authority.accessor.EntitySectionStorageInvoker",
     "authority.accessor.EntityTickListInvoker",
     "authority.accessor.LivingEntityAccessor",
+    "authority.accessor.MobAccessor",
     "authority.accessor.PersistentEntitySectionManagerAccessor",
     "authority.accessor.ServerChunkCacheInvoker",
     "authority.accessor.ServerLevelAccessor",
-    "authority.accessor.SynchedEntityDataAccessor"
+    "authority.accessor.SynchedEntityDataAccessor",
+    "authority.accessor.TrackedEntityInvoker"
   ],
   "client": [
     "ItemRenderMixin",

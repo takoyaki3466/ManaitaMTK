@@ -22,6 +22,7 @@ import net.minecraftforge.network.PacketDistributor;
 public final class MTKAuthority {
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final ThreadLocal<int[]> BYPASS = ThreadLocal.withInitial(() -> new int[1]);
+    private static final ThreadLocal<int[]> PROBE = ThreadLocal.withInitial(() -> new int[1]);
 
     private MTKAuthority() {
     }
@@ -37,6 +38,26 @@ public final class MTKAuthority {
         depth[0]++;
         try {
             runnable.run();
+        } finally {
+            depth[0]--;
+        }
+    }
+
+    // ---------------------------------------------------------------- 素の観測(自分の守りを外して、他Modも含めた本来の判定を見る)
+
+    public static boolean isProbing() {
+        return PROBE.get()[0] > 0;
+    }
+
+    /**
+     * この中では、生死を「見る」ときの自分の守り(isAlive / getHealth などの上書き)を通しません。
+     * 他Modが独自に「死んだ」と判定していないかを調べるために使います。
+     */
+    public static boolean probe(java.util.function.BooleanSupplier supplier) {
+        int[] depth = PROBE.get();
+        depth[0]++;
+        try {
+            return supplier.getAsBoolean();
         } finally {
             depth[0]--;
         }

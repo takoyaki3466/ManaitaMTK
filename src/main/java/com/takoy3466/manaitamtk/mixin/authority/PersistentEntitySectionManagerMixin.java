@@ -1,5 +1,6 @@
 package com.takoy3466.manaitamtk.mixin.authority;
 
+import com.takoy3466.manaitamtk.authority.IMTKEntity;
 import com.takoy3466.manaitamtk.authority.MTKAuthority;
 import com.takoy3466.manaitamtk.authority.MTKReplacementGuard;
 import net.minecraft.world.entity.Entity;
@@ -27,6 +28,7 @@ public abstract class PersistentEntitySectionManagerMixin {
     @Inject(method = "addEntity(Lnet/minecraft/world/level/entity/EntityAccess;Z)Z", at = @At("RETURN"))
     private void manaitamtk$afterAddEntity(EntityAccess access, boolean worldGenSpawned, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && access instanceof Entity entity) {
+            ((IMTKEntity) entity).manaitamtk$setWasInWorld(true);
             MTKReplacementGuard.recordAdded(entity);
         }
     }

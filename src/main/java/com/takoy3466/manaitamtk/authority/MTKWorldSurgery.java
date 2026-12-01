@@ -116,20 +116,33 @@ public final class MTKWorldSurgery {
     }
 
     /**
-     * 不死の個体が管理リストから外されていたら戻します(正規のアンロード中は何もしない)。
+     * 不死の個体がワールドの管理構造から外されていたら戻します(正規のアンロード中は何もしない)。
+     * <p>
+     * 一部だけ外されている(tickリストからだけ外された等)なら、その部分を戻します。
+     * 登録の根元(levelCallback)ごと外されている場合は、チャンクの区画・クライアントとの同期まで含めて
+     * 中途半端に戻すことはできないので、残骸を片付けてからバニラ本来の手順で丸ごと登録し直します。
+     *
+     * @return 何か直したら true
      */
-    public static void ensurePresent(ServerLevel level, Entity entity) {
+    public static boolean ensurePresent(ServerLevel level, Entity entity) {
         if (((IMTKEntity) entity).manaitamtk$getRawRemovalReason() != null) {
-            return;
+            return false;
         }
         if (entity instanceof ServerPlayer player && player.hasDisconnected()) {
-            return;
+            return false;
         }
+        if (isDetached(level, entity)) {
+            reattach(level, entity);
+            return true;
+        }
+
+        boolean repaired = false;
         ServerLevelAccessor levelAccessor = (ServerLevelAccessor) (Object) level;
         try {
             EntityTickListInvoker tickList = (EntityTickListInvoker) (Object) levelAccessor.manaitamtk$getEntityTickList();
-            if (!tickList.manaitamtk$invokeContains(entity)) {
+            if (!tickList.manaitamtk$invokeContains(entity) && levelAccessor.manaitamtk$invokeIsPositionEntityTicking(entity.blockPosition())) {
                 tickList.manaitamtk$invokeAdd(entity);
+                repaired = true;
             }
         } catch (Throwable ignored) {
         }
@@ -138,8 +151,72 @@ public final class MTKWorldSurgery {
             EntityAccess existing = lookup.manaitamtk$invokeGetEntity(entity.getId());
             if (existing == null) {
                 lookup.manaitamtk$invokeAdd(entity);
+                repaired = true;
             }
         } catch (Throwable ignored) {
+        }
+        return repaired;
+    }
+
+    /** 登録の根元ごとワールドから外されているか */
+    private static boolean isDetached(ServerLevel level, Entity entity) {
+        if (!((IMTKEntity) entity).manaitamtk$wasInWorld()) {
+            return false;
+        }
+        if (((EntityAccessor) (Object) entity).manaitamtk$getLevelCallback() == EntityInLevelCallback.NULL) {
+            return true;
+        }
+        return entity instanceof ServerPlayer player && !level.players().contains(player);
+    }
+
+    /**
+     * 残骸を片付けてから、バニラ本来の手順(PersistentEntitySectionManager#addNewEntity)で登録し直します。
+     * チャンクの区画・tickリスト・検索用の一覧・クライアントとの同期(新しく出現したものとして全データを送る)が揃います。
+     */
+    private static void reattach(ServerLevel level, Entity entity) {
+        ServerLevelAccessor levelAccessor = (ServerLevelAccessor) (Object) level;
+        PersistentEntitySectionManager<Entity> manager = levelAccessor.manaitamtk$getEntityManager();
+        PersistentEntitySectionManagerAccessor managerAccessor = (PersistentEntitySectionManagerAccessor) (Object) manager;
+
+        // 1. 残骸を片付ける(二重登録を防ぐ)
+        try {
+            ((EntityTickListInvoker) (Object) levelAccessor.manaitamtk$getEntityTickList()).manaitamtk$invokeRemove(entity);
+        } catch (Throwable ignored) {
+        }
+        try {
+            EntityLookupInvoker lookup = (EntityLookupInvoker) (Object) managerAccessor.manaitamtk$getVisibleEntityStorage();
+            if (lookup.manaitamtk$invokeGetEntity(entity.getId()) == entity) {
+                lookup.manaitamtk$invokeRemove(entity);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            EntitySection<?> section = ((EntitySectionStorageInvoker) (Object) managerAccessor.manaitamtk$getSectionStorage())
+                    .manaitamtk$invokeGetSection(SectionPos.asLong(entity.blockPosition()));
+            if (section != null) {
+                ((EntitySectionInvoker) (Object) section).manaitamtk$invokeRemove(entity);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (((ChunkMapAccessor) (Object) level.getChunkSource().chunkMap).manaitamtk$getEntityMap().containsKey(entity.getId())) {
+                ((ServerChunkCacheInvoker) (Object) level.getChunkSource()).manaitamtk$invokeRemoveEntity(entity);
+            }
+        } catch (Throwable ignored) {
+        }
+        if (entity instanceof ServerPlayer player) {
+            level.players().remove(player);
+        }
+        managerAccessor.manaitamtk$getKnownUuids().remove(entity.getUUID());
+        entity.setLevelCallback(EntityInLevelCallback.NULL);
+
+        // 2. 本来の手順で登録し直す
+        try {
+            if (!manager.addNewEntity(entity)) {
+                LOGGER.warn("[ManaitaMTK] could not re-attach {} to the world", entity);
+            }
+        } catch (Throwable throwable) {
+            LOGGER.warn("[ManaitaMTK] could not re-attach {} to the world", entity, throwable);
         }
     }
 }

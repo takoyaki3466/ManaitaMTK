@@ -18,7 +18,7 @@ public final class MTKHooks {
     /** LivingEntity#getHealth */
     public static float health(float value, Object entity) {
         int flags = MTKAuthority.flags(entity);
-        if (flags == 0) {
+        if (flags == 0 || MTKAuthority.isProbing()) {
             return value;
         }
         if ((flags & IMTKEntity.FLAG_CONDEMNED) != 0) {
@@ -36,7 +36,7 @@ public final class MTKHooks {
 
     /** LivingEntity#getMaxHealth (最大HPを0にする攻撃への対策) */
     public static float maxHealth(float value, Object entity) {
-        if (MTKAuthority.isProtected(entity) && !(value > 0f && Float.isFinite(value))) {
+        if (MTKAuthority.isProtected(entity) && !MTKAuthority.isProbing() && !(value > 0f && Float.isFinite(value))) {
             return 20f;
         }
         return value;
@@ -45,7 +45,7 @@ public final class MTKHooks {
     /** LivingEntity#isDeadOrDying */
     public static boolean deadOrDying(boolean value, Object entity) {
         int flags = MTKAuthority.flags(entity);
-        if (flags == 0) {
+        if (flags == 0 || MTKAuthority.isProbing()) {
             return value;
         }
         if ((flags & IMTKEntity.FLAG_CONDEMNED) != 0) {
@@ -60,7 +60,7 @@ public final class MTKHooks {
     /** Entity#isAlive */
     public static boolean alive(boolean value, Object entity) {
         int flags = MTKAuthority.flags(entity);
-        if (flags == 0) {
+        if (flags == 0 || MTKAuthority.isProbing()) {
             return value;
         }
         if ((flags & IMTKEntity.FLAG_CONDEMNED) != 0) {
@@ -75,7 +75,7 @@ public final class MTKHooks {
     /** Entity#isRemoved */
     public static boolean removed(boolean value, Object entity) {
         int flags = MTKAuthority.flags(entity);
-        if (flags == 0) {
+        if (flags == 0 || MTKAuthority.isProbing()) {
             return value;
         }
         if ((flags & IMTKEntity.FLAG_PURGED) != 0) {
@@ -90,7 +90,7 @@ public final class MTKHooks {
     /** Entity#getRemovalReason */
     public static Entity.RemovalReason removalReason(Entity.RemovalReason value, Object entity) {
         int flags = MTKAuthority.flags(entity);
-        if (flags == 0) {
+        if (flags == 0 || MTKAuthority.isProbing()) {
             return value;
         }
         if ((flags & IMTKEntity.FLAG_PURGED) != 0) {

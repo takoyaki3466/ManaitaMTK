@@ -3,8 +3,10 @@ package com.takoy3466.manaitamtk.mixin.authority;
 import com.takoy3466.manaitamtk.authority.IMTKEntity;
 import com.takoy3466.manaitamtk.authority.MTKAuthority;
 import com.takoy3466.manaitamtk.authority.MTKReplacementGuard;
+import com.takoy3466.manaitamtk.authority.MTKVitality;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,6 +41,8 @@ public abstract class EntityMixin implements IMTKEntity {
     private long manaitamtk$lastDeathTickTime = Long.MIN_VALUE;
     @Unique
     private int manaitamtk$tickSnapshot = Integer.MIN_VALUE;
+    @Unique
+    private boolean manaitamtk$wasInWorld;
 
     @Override
     public int manaitamtk$getFlags() {
@@ -91,6 +95,16 @@ public abstract class EntityMixin implements IMTKEntity {
     }
 
     @Override
+    public boolean manaitamtk$wasInWorld() {
+        return this.manaitamtk$wasInWorld;
+    }
+
+    @Override
+    public void manaitamtk$setWasInWorld(boolean value) {
+        this.manaitamtk$wasInWorld = value;
+    }
+
+    @Override
     public @Nullable Entity.RemovalReason manaitamtk$getRawRemovalReason() {
         return this.removalReason;
     }
@@ -99,7 +113,7 @@ public abstract class EntityMixin implements IMTKEntity {
 
     @Inject(method = "isAlive", at = @At("HEAD"), cancellable = true)
     private void manaitamtk$isAlive(CallbackInfoReturnable<Boolean> cir) {
-        if (this.manaitamtk$flags == 0) {
+        if (this.manaitamtk$flags == 0 || MTKAuthority.isProbing()) {
             return;
         }
         if (MTKAuthority.isCondemned(this)) {
@@ -111,7 +125,7 @@ public abstract class EntityMixin implements IMTKEntity {
 
     @Inject(method = "isRemoved", at = @At("HEAD"), cancellable = true)
     private void manaitamtk$isRemoved(CallbackInfoReturnable<Boolean> cir) {
-        if (this.manaitamtk$flags == 0) {
+        if (this.manaitamtk$flags == 0 || MTKAuthority.isProbing()) {
             return;
         }
         if (MTKAuthority.isPurged(this)) {
@@ -123,7 +137,7 @@ public abstract class EntityMixin implements IMTKEntity {
 
     @Inject(method = "getRemovalReason", at = @At("HEAD"), cancellable = true)
     private void manaitamtk$getRemovalReason(CallbackInfoReturnable<Entity.RemovalReason> cir) {
-        if (this.manaitamtk$flags != 0 && MTKAuthority.isProtected(this) && this.removalReason != null && this.removalReason.shouldDestroy()) {
+        if (this.manaitamtk$flags != 0 && !MTKAuthority.isProbing() && MTKAuthority.isProtected(this) && this.removalReason != null && this.removalReason.shouldDestroy()) {
             cir.setReturnValue(null);
         }
     }
@@ -167,16 +181,31 @@ public abstract class EntityMixin implements IMTKEntity {
         }
     }
 
+    /**
+     * 読み込んだ直後に不死の判定を計算します(装備は読み込みの中で復元される)。
+     * tickの中だけで計算していると、読み込み直後にtickを止められたとき守りが無い状態になるため。
+     */
+    @Inject(method = "load", at = @At("TAIL"))
+    private void manaitamtk$afterLoad(CompoundTag tag, CallbackInfo ci) {
+        if ((Object) this instanceof LivingEntity living && living.level() != null) {
+            MTKAuthority.refreshProtection(living);
+        }
+    }
+
     // ----------------------------------------------------------------
 
     @Unique
     private boolean manaitamtk$shouldBlockRemoval(@Nullable Entity.RemovalReason reason) {
+        // 守るのはサーバーだけ。クライアントはサーバーの写しなので、サーバーからの除去や出し直しをそのまま受け入れる
+        // (クライアントで止めると、消えたはずの古い姿が残り、出し直した新しい姿を受け取れなくなる)
         boolean block = this.manaitamtk$flags != 0
                 && reason != null
                 && reason.shouldDestroy()
                 && !MTKAuthority.isBypassing()
+                && !((Entity) (Object) this).level().isClientSide()
                 && MTKAuthority.isProtected(this);
         if (block) {
+            MTKVitality.markAttacked((Entity) (Object) this);
             // 「代わりを生成 → 元を消す」型の処理だった場合、代わりの方を取り消す(増殖防止)
             MTKReplacementGuard.onRemovalBlocked((Entity) (Object) this);
         }

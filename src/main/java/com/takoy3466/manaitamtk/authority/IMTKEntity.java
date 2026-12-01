@@ -42,6 +42,11 @@ public interface IMTKEntity {
 
     void manaitamtk$setTickSnapshot(int tickCount);
 
+    /** 一度でもワールドに登録されたか(登録前・登録を取り消された個体を、勝手にワールドへ入れないため) */
+    boolean manaitamtk$wasInWorld();
+
+    void manaitamtk$setWasInWorld(boolean value);
+
     /** フックを通さない生の除去理由 */
     @Nullable
     Entity.RemovalReason manaitamtk$getRawRemovalReason();

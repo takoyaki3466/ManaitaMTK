@@ -3,6 +3,7 @@ package com.takoy3466.manaitamtk.mixin.authority;
 import com.takoy3466.manaitamtk.authority.IMTKEntity;
 import com.takoy3466.manaitamtk.authority.MTKAuthority;
 import com.takoy3466.manaitamtk.authority.MTKHooks;
+import com.takoy3466.manaitamtk.authority.MTKVitality;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,6 +55,9 @@ public abstract class LivingEntityMixin {
 
     @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
     private void manaitamtk$isDeadOrDying(CallbackInfoReturnable<Boolean> cir) {
+        if (MTKAuthority.isProbing()) {
+            return;
+        }
         if (MTKAuthority.isCondemned(this)) {
             cir.setReturnValue(true);
         } else if (MTKAuthority.isProtected(this)) {
@@ -63,7 +67,7 @@ public abstract class LivingEntityMixin {
 
     @Inject(method = "isAlive", at = @At("HEAD"), cancellable = true)
     private void manaitamtk$isAlive(CallbackInfoReturnable<Boolean> cir) {
-        if (MTKAuthority.flags(this) == 0) {
+        if (MTKAuthority.flags(this) == 0 || MTKAuthority.isProbing()) {
             return;
         }
         if (MTKAuthority.isCondemned(this)) {
@@ -90,6 +94,7 @@ public abstract class LivingEntityMixin {
                 ci.cancel();
             }
         } else if (MTKAuthority.isProtected(this) && !(health >= raw)) {
+            MTKVitality.markAttacked(this.manaitamtk$self());
             ci.cancel();
         }
     }
@@ -114,6 +119,7 @@ public abstract class LivingEntityMixin {
     @Inject(method = "die", at = @At("HEAD"), cancellable = true)
     private void manaitamtk$die(DamageSource source, CallbackInfo ci) {
         if (!MTKAuthority.isBypassing() && MTKAuthority.isProtected(this)) {
+            MTKVitality.markAttacked(this.manaitamtk$self());
             ci.cancel();
         }
     }
@@ -121,6 +127,7 @@ public abstract class LivingEntityMixin {
     @Inject(method = "kill", at = @At("HEAD"), cancellable = true)
     private void manaitamtk$kill(CallbackInfo ci) {
         if (!MTKAuthority.isBypassing() && MTKAuthority.isProtected(this)) {
+            MTKVitality.markAttacked(this.manaitamtk$self());
             ci.cancel();
         }
     }
@@ -130,6 +137,27 @@ public abstract class LivingEntityMixin {
         if (MTKAuthority.isProtected(this)) {
             LivingEntity self = this.manaitamtk$self();
             self.deathTime = 0;
+            MTKVitality.markAttacked(self);
+            ci.cancel();
+        }
+    }
+
+    // ---------------------------------------------------------------- 死んでいないのに死亡時の処理だけ動かす攻撃
+
+    /** 死亡時のドロップ(アイテム・装備)。死なない個体は落とさない */
+    @Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
+    private void manaitamtk$dropAllDeathLoot(DamageSource source, CallbackInfo ci) {
+        if (!MTKAuthority.isBypassing() && MTKAuthority.isProtected(this) && !this.manaitamtk$self().level().isClientSide()) {
+            MTKVitality.markAttacked(this.manaitamtk$self());
+            ci.cancel();
+        }
+    }
+
+    /** 死亡時の経験値。死なない個体は落とさない */
+    @Inject(method = "dropExperience", at = @At("HEAD"), cancellable = true)
+    private void manaitamtk$dropExperience(CallbackInfo ci) {
+        if (!MTKAuthority.isBypassing() && MTKAuthority.isProtected(this) && !this.manaitamtk$self().level().isClientSide()) {
+            MTKVitality.markAttacked(this.manaitamtk$self());
             ci.cancel();
         }
     }

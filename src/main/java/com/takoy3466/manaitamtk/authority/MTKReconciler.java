@@ -8,6 +8,7 @@ import com.takoy3466.manaitamtk.mixin.authority.accessor.ServerLevelAccessor;
 import com.takoy3466.manaitamtk.network.MTKNetwork;
 import com.takoy3466.manaitamtk.network.PacketEntityMTKState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -30,16 +31,27 @@ import java.util.*;
 /**
  * 自己修復ループ。
  * <p>
- * 他Modが「どうやって」攻撃したかは問わず、レベルtickの最後に「あるべき状態」と比べてずれていたら戻します。
+ * 他Modが「どうやって」攻撃したかは問わず、「あるべき状態」と比べてずれていたら戻します。
  * <ul>
- *     <li>不死の個体: HP>0 / dead=false / 破棄理由なし / ワールドの管理リストにいる / tickが進んでいる(止められていたら強制tick) / 奈落にいない</li>
+ *     <li>不死の個体:
+ *         <ol>
+ *             <li>HP>0 / dead=false / 破棄理由なし</li>
+ *             <li>ワールドへの登録が丸ごと揃っている(一部でも外されていたら登録し直す)</li>
+ *             <li>死なせようとする操作があった、または外から見て死んでいるなら、他Modの独自データを確定した状態へ巻き戻す(MTKVitality)</li>
+ *             <li>tickが進んでいる(止められていたら強制tick) / 奈落にいない</li>
+ *             <li>クライアントに死んだ状態が伝わったら、見た目を作り直す(MTKClientResync)</li>
+ *         </ol>
+ *     </li>
  *     <li>即死させた個体: 死亡演出を進め、除去後もワールドに戻されていないか確認し、戻されていたら再度外す</li>
  * </ul>
- * 一度きりの攻撃には必ず勝ち、毎tick攻撃し続ける相手ともtickの最後に直す分だけ優位に立ちます。
+ * レベルtickの開始時(クライアントへ同期される前)と終了時の2回確認します。
+ * 開始時の確認で、tickの間(パケット処理・コマンドなど)に受けた攻撃も、クライアントに伝わる前に戻せます。
  */
 @Mod.EventBusSubscriber(modid = ManaitaMTK.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class MTKReconciler {
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** 攻撃が続いている間も、この間隔でクライアントの見た目を作り直す */
+    private static final int RESYNC_INTERVAL = 40;
 
     private static final Set<LivingEntity> PROTECTED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<LivingEntity> CONDEMNED = Collections.newSetFromMap(new WeakHashMap<>());
@@ -127,7 +139,13 @@ public final class MTKReconciler {
         }
         try {
             if (event.phase == TickEvent.Phase.START) {
-                snapshot(level);
+                // クライアントへ同期される前に、tickの間に受けた攻撃を戻す
+                for (LivingEntity entity : protectedIn(level)) {
+                    if (refresh(entity)) {
+                        heal(level, entity, false);
+                        ((IMTKEntity) entity).manaitamtk$setTickSnapshot(entity.tickCount);
+                    }
+                }
             } else {
                 reconcile(level);
             }
@@ -136,33 +154,46 @@ public final class MTKReconciler {
         }
     }
 
+    /** このレベルにいる(はずの)不死の個体。ワールドから外されたプレイヤーも含む */
     private static List<LivingEntity> protectedIn(ServerLevel level) {
-        List<LivingEntity> result = new ArrayList<>(level.players());
+        Set<LivingEntity> result = Collections.newSetFromMap(new IdentityHashMap<>());
+        result.addAll(level.players());
         for (LivingEntity entity : PROTECTED.toArray(new LivingEntity[0])) {
-            if (entity != null && entity.level() == level && !(entity instanceof Player)) {
-                result.add(entity);
+            if (entity == null || entity.level() != level) {
+                continue;
             }
+            if (entity instanceof ServerPlayer player && !isCurrentPlayer(level, player)) {
+                PROTECTED.remove(entity); // ログアウトやリスポーン前の古いオブジェクト
+                continue;
+            }
+            result.add(entity);
         }
-        return result;
+        return new ArrayList<>(result);
     }
 
-    private static void snapshot(ServerLevel level) {
-        for (LivingEntity entity : protectedIn(level)) {
-            ((IMTKEntity) entity).manaitamtk$setTickSnapshot(entity.tickCount);
+    /** サーバーに今つながっている本物のプレイヤーオブジェクトか */
+    private static boolean isCurrentPlayer(ServerLevel level, ServerPlayer player) {
+        MinecraftServer server = level.getServer();
+        return !player.hasDisconnected() && server.getPlayerList().getPlayer(player.getUUID()) == player;
+    }
+
+    /** 装備の判定を最新にし、まだ守られているかを返す */
+    private static boolean refresh(LivingEntity entity) {
+        MTKAuthority.refreshProtection(entity);
+        if (MTKAuthority.isProtected(entity)) {
+            return true;
         }
+        PROTECTED.remove(entity);
+        return false;
     }
 
     private static void reconcile(ServerLevel level) {
         for (LivingEntity entity : protectedIn(level)) {
             // tickを止められていても、装備の判定はここで最新にする
-            MTKAuthority.refreshProtection(entity);
-            if (!MTKAuthority.isProtected(entity)) {
-                if (!(entity instanceof Player)) {
-                    PROTECTED.remove(entity);
-                }
+            if (!refresh(entity)) {
                 continue;
             }
-            restore(entity);
+            heal(level, entity, true);
             forceTickIfSkipped(level, entity);
             rescueFromVoid(level, entity);
         }
@@ -186,9 +217,80 @@ public final class MTKReconciler {
     }
 
     /**
-     * 不死の個体の状態を「生きている」に戻します。
+     * 不死の個体を「生きている状態」へ戻します。
+     * @param commit true なら、攻撃がなく生きている場合に今の状態を確定する(レベルtickの終了時)
+     */
+    private static void heal(ServerLevel level, LivingEntity entity, boolean commit) {
+        if (isLegitimatelyAway(entity)) {
+            return;
+        }
+        MTKVitality.State state = MTKVitality.state(entity);
+
+        boolean repaired = restoreCore(entity);
+        boolean attacked = repaired || state.attacked;
+        boolean alive = MTKVitality.looksAlive(entity);
+
+        if (attacked || !alive) {
+            int changed = MTKVitality.rollback(entity, state);
+            restoreCore(entity);
+            alive = MTKVitality.looksAlive(entity);
+            if (!alive) {
+                // 確定した状態そのものが壊れている(壊れたセーブなど)
+                changed += MTKVitality.resetToDefaults(level, entity);
+                restoreCore(entity);
+                alive = MTKVitality.looksAlive(entity);
+                if (!alive) {
+                    MTKVitality.warnOnce(entity, state);
+                }
+            }
+            if (changed > 0 || repaired) {
+                state.clientDirty = true;
+            }
+            state.attacked = false;
+        }
+
+        long now = level.getGameTime();
+        boolean quiet = !attacked && alive;
+        if (state.clientDirty && (quiet || now - state.lastResync >= RESYNC_INTERVAL)) {
+            state.clientDirty = false;
+            state.lastResync = now;
+            MTKClientResync.resync(level, entity);
+        }
+        if (commit && quiet) {
+            MTKVitality.commit(entity, state);
+        }
+    }
+
+    /** チャンクのアンロード・ログアウト・次元移動などの正規の除去中か(邪魔しない) */
+    private static boolean isLegitimatelyAway(LivingEntity entity) {
+        Entity.RemovalReason raw = ((IMTKEntity) entity).manaitamtk$getRawRemovalReason();
+        return raw != null && !raw.shouldDestroy();
+    }
+
+    /**
+     * 不死の個体の状態を「生きている」に戻します(コマンド・リスポーンなどからも呼ばれる)。
      */
     public static void restore(LivingEntity entity) {
+        restoreCore(entity);
+    }
+
+    /**
+     * リスポーンボタンが押されたときなど、すぐにクライアントまで復旧させます。
+     */
+    public static void reviveNow(ServerPlayer player) {
+        if (player.level() instanceof ServerLevel level) {
+            MTKVitality.markAttacked(player);
+            heal(level, player, false);
+        }
+        MTKClientResync.reviveSelf(player);
+    }
+
+    /**
+     * HP・死亡フラグ・除去理由・ワールドへの登録を戻します。
+     * @return 何か直したら true
+     */
+    private static boolean restoreCore(LivingEntity entity) {
+        boolean[] repaired = {false};
         MTKAuthority.bypass(() -> {
             IMTKEntity state = (IMTKEntity) entity;
 
@@ -199,24 +301,29 @@ public final class MTKReconciler {
                 float guard = state.manaitamtk$getGuardHealth();
                 float restored = guard > 0f && Float.isFinite(guard) ? guard : Math.max(1f, entity.getMaxHealth());
                 MTKAuthority.rawSetHealth(entity, restored);
+                repaired[0] = true;
             }
 
             if (MTKAuthority.rawDead(entity)) {
                 MTKAuthority.rawSetDead(entity, false);
+                repaired[0] = true;
             }
             if (entity.deathTime > 0) {
                 entity.deathTime = 0;
+                repaired[0] = true;
             }
 
             Entity.RemovalReason reason = state.manaitamtk$getRawRemovalReason();
             if (reason != null && reason.shouldDestroy()) {
                 ((EntityAccessor) (Object) entity).manaitamtk$setRemovalReason(null);
+                repaired[0] = true;
             }
 
-            if (entity.level() instanceof ServerLevel level) {
-                MTKWorldSurgery.ensurePresent(level, entity);
+            if (entity.level() instanceof ServerLevel level && MTKWorldSurgery.ensurePresent(level, entity)) {
+                repaired[0] = true;
             }
         });
+        return repaired[0];
     }
 
     /** tickを飛ばされていたら、こちらで1回tickし直す */
@@ -270,9 +377,16 @@ public final class MTKReconciler {
 
     // ---------------------------------------------------------------- 補助のイベント(Mixinの守りに加えて二重に)
 
-    /** 即死させた個体がワールドに戻るのを、イベント経路でも拒否する */
+    /**
+     * ワールドに入った時点で不死の判定を計算します。
+     * (以前はtickの中でしか計算しておらず、読み込み直後にtickを止められると守りが無い状態になっていた)
+     * また、即死させた個体がワールドに戻るのを、イベント経路でも拒否します。
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof LivingEntity living) {
+            MTKAuthority.refreshProtection(living);
+        }
         if (!event.getLevel().isClientSide() && MTKAuthority.isBlockedFromWorld(event.getEntity())) {
             event.setCanceled(true);
         }
@@ -297,6 +411,7 @@ public final class MTKReconciler {
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        MTKAuthority.refreshProtection(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer player && MTKAuthority.isSuspended(player)) {
             MTKNetwork.sendToPlayer(player, new PacketEntityMTKState(player.getId(), MTKAuthority.flags(player)));
         }

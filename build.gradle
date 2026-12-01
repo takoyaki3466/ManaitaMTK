@@ -98,6 +98,13 @@ repositories {
         name = "TerraformersMC"
         url = "https://maven.terraformersmc.com/"
     }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
     mavenCentral()
 }
 
@@ -118,6 +125,10 @@ dependencies {
     runtimeOnly(fg.deobf("mekanism:Mekanism:${mekanism_version}:additions"))// Mekanism: Additions
     runtimeOnly(fg.deobf("mekanism:Mekanism:${mekanism_version}:generators"))// Mekanism: Generators
     runtimeOnly(fg.deobf("mekanism:Mekanism:${mekanism_version}:tools"))// Mekanism: Tools
+
+    // test only: Hyperlink / The Trial Monolith
+    runtimeOnly(fg.deobf("maven.modrinth:hyperlink:yELimAYj"))// Hyperlink 1201.2.4
+    runtimeOnly(fg.deobf("curse.maven:the-trial-monolith-1462850:8561617"))// The Trial Monolith 1.4.9
 }
 
 mixin {

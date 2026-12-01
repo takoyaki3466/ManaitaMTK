@@ -31,6 +31,7 @@ public class MTKNetwork {
 
         registerMessage(PacketEntityMTKState.class, PacketEntityMTKState::decode);
         registerMessage(PacketGodSwordEffect.class, PacketGodSwordEffect::decode);
+        registerMessage(PacketSelfRevive.class, PacketSelfRevive::decode);
 
         // Capabilityの値は ItemStack のNBTに保存しているので、同期用のパケットは不要
     }
