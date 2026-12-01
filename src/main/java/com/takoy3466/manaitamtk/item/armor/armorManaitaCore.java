@@ -1,5 +1,7 @@
 package com.takoy3466.manaitamtk.item.armor;
 
+import com.takoy3466.manaitamtk.authority.IMTKProtector;
+
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.sounds.SoundEvents;
@@ -7,7 +9,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class armorManaitaCore extends ArmorItem {
+public abstract class armorManaitaCore extends ArmorItem implements IMTKProtector {
     public armorManaitaCore(ArmorItem.Type type, Item.Properties properties) {
         super(new ArmorMaterial() {
 

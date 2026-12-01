@@ -174,5 +174,11 @@
   "gui.overlay.sword.all_die": "전엔티티 전멸 모드",
 
 
-  "Thank_you_to_hori_hori_for_helping_with_the_translation": "번역을 도와 주신 Hori Hori에게 감사합니다"
+  "Thank_you_to_hori_hori_for_helping_with_the_translation": "번역을 도와 주신 Hori Hori에게 감사합니다",
+
+  "item.manaitamtk.manaita_god_sword": "Manaita 갓 소드",
+  "item.manaitamtk.manaita_god_sword.hover_text_attack": "공격: 모든 보호를 꿰뚫고 소멸시킨다",
+  "item.manaitamtk.manaita_god_sword.hover_text_use": "우클릭: 시간을 멈추고 반경 50 내의 대상에게 무지개빛 번개를 떨어뜨린다",
+  "item.manaitamtk.mtk_attack_tester": "MTK 내구 테스터",
+  "item.manaitamtk.manaita_god_sword.attack_infinite": "공격력 ∞"
 }

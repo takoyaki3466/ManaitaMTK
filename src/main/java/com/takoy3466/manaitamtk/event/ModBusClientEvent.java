@@ -1,6 +1,7 @@
 package com.takoy3466.manaitamtk.event;
 
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
+import com.takoy3466.manaitamtk.core.keyMapping.KeyMappingRegister;
 import com.takoy3466.manaitamtk.screen.MultiFurnaceScreen;
 import com.takoy3466.manaitamtk.util.tooptip.ClientMTKBackPackTooltip;
 import com.takoy3466.manaitamtk.util.tooptip.MTKBackPackTooltip;
@@ -8,6 +9,9 @@ import com.takoy3466.manaitamtk.init.EntitiesInit;
 import com.takoy3466.manaitamtk.init.ItemsInit;
 import com.takoy3466.manaitamtk.init.MenusInit;
 import com.takoy3466.manaitamtk.renderer.MTKArrowRenderer;
+import com.takoy3466.manaitamtk.renderer.MTKRainbowLightningRenderer;
+import com.takoy3466.manaitamtk.client.MTKSingularityVisual;
+import com.takoy3466.manaitamtk.ManaitaMTK;
 import com.takoy3466.manaitamtk.screen.MTKBackPackScreen;
 import com.takoy3466.manaitamtk.screen.MTKChestScreen;
 import com.takoy3466.manaitamtk.screen.MTKFurnaceScreen;
@@ -30,6 +34,11 @@ public class ModBusClientEvent {
         arrowMoving();
         menuRegister();
 
+        // ManaitaGodSword: 数秒ごとに振動し、一瞬だけ色が反転する見た目
+        event.enqueueWork(() -> ItemProperties.register(ItemsInit.MANAITA_GOD_SWORD.get(),
+                new ResourceLocation(ManaitaMTK.MOD_ID, "singularity"),
+                (stack, level, entity, seed) -> MTKSingularityVisual.phase(seed)));
+
     }
 
     //矢のレンダー
@@ -38,17 +47,16 @@ public class ModBusClientEvent {
     public static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
 
         event.registerEntityRenderer((EntityType) EntitiesInit.MTK_ARROW.get(), MTKArrowRenderer::new);
+        event.registerEntityRenderer(EntitiesInit.RAINBOW_LIGHTNING.get(), MTKRainbowLightningRenderer::new);
     }
 
     //キーの登録
     @SubscribeEvent
     public static void keyRegister(RegisterKeyMappingsEvent event) {
-        event.register(MTKKeyMappings.HelmetKey);
-        event.register(MTKKeyMappings.FlySpeedKey);
-        event.register(MTKKeyMappings.MagnificationKey);
-        event.register(MTKKeyMappings.MTKSwitcherOpenKey);
-        event.register(MTKKeyMappings.MTKSwitcherSelectKey);
-        event.register(MTKKeyMappings.SwitchExterminationKey);
+        // KeyMappingRegister で登録したキーをまとめて登録する(個別に書き足す必要はない)
+        for (KeyMappingRegister.Entry entry : MTKKeyMappings.KEY.getEntries()) {
+            event.register(entry.keyMapping());
+        }
     }
 
     //弓の動き方

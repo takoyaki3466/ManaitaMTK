@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "manaitamtk:item/manaita_sword"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.1
+      },
+      "model": "manaitamtk:item/manaita_god_sword_j1"
+    },
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.2
+      },
+      "model": "manaitamtk:item/manaita_god_sword_j2"
+    },
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.3
+      },
+      "model": "manaitamtk:item/manaita_god_sword_j3"
+    },
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.4
+      },
+      "model": "manaitamtk:item/manaita_god_sword_j4"
+    },
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.5
+      },
+      "model": "manaitamtk:item/manaita_god_sword_i1"
+    },
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.6
+      },
+      "model": "manaitamtk:item/manaita_god_sword_i2"
+    },
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.7
+      },
+      "model": "manaitamtk:item/manaita_god_sword_i3"
+    },
+    {
+      "predicate": {
+        "manaitamtk:singularity": 0.8
+      },
+      "model": "manaitamtk:item/manaita_god_sword_i4"
+    }
+  ]
+}

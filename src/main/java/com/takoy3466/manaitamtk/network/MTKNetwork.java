@@ -29,6 +29,9 @@ public class MTKNetwork {
         registerMessage(PacketKeyInput.class, PacketKeyInput::decode);
         registerMessage(PacketRangeBreak.class, PacketRangeBreak::decode);
 
+        registerMessage(PacketEntityMTKState.class, PacketEntityMTKState::decode);
+        registerMessage(PacketGodSwordEffect.class, PacketGodSwordEffect::decode);
+
         // Capabilityの値は ItemStack のNBTに保存しているので、同期用のパケットは不要
     }
 

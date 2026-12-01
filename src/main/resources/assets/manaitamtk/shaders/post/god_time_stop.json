@@ -1,0 +1,24 @@
+{
+  "targets": [
+    "swap",
+    "mtk_bolts"
+  ],
+  "passes": [
+    {
+      "name": "manaitamtk_god_time_stop",
+      "intarget": "minecraft:main",
+      "outtarget": "swap",
+      "auxtargets": [
+        {
+          "name": "BoltsSampler",
+          "id": "mtk_bolts"
+        }
+      ]
+    },
+    {
+      "name": "blit",
+      "intarget": "swap",
+      "outtarget": "minecraft:main"
+    }
+  ]
+}

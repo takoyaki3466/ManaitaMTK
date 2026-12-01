@@ -1,6 +1,7 @@
 package com.takoy3466.manaitamtk.init;
 
 import com.takoy3466.manaitamtk.entity.EntityArrowMTK;
+import com.takoy3466.manaitamtk.entity.MTKRainbowLightning;
 import com.takoy3466.manaitamtk.ManaitaMTK;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.MobCategory;
@@ -28,5 +29,15 @@ public class EntitiesInit {
                     .clientTrackingRange(4)
                     .updateInterval(20)
                     .build(ARROW_TEXTURE)
+    );
+
+    // ManaitaGodSwordの虹色の雷(見た目のみ)
+    public static final RegistryObject<EntityType<MTKRainbowLightning>> RAINBOW_LIGHTNING = ENTITY.register("rainbow_lightning",
+            () -> EntityType.Builder.<MTKRainbowLightning>of(MTKRainbowLightning::new, MobCategory.MISC)
+                    .noSave()
+                    .sized(0.0F, 0.0F)
+                    .clientTrackingRange(16)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(new ResourceLocation(ManaitaMTK.MOD_ID, "rainbow_lightning").toString())
     );
 }

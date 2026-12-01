@@ -169,5 +169,11 @@
   "util.manaitamtk.press_to_shift": "Press SHIFT to see description",
 
   "gui.overlay.sword.enemy_die": "Enemy annihilation mode",
-  "gui.overlay.sword.all_die": "All Entities Extermination Mode"
+  "gui.overlay.sword.all_die": "All Entities Extermination Mode",
+
+  "item.manaitamtk.manaita_god_sword": "Manaita God Sword",
+  "item.manaitamtk.manaita_god_sword.hover_text_attack": "Attack: erases the target through any protection",
+  "item.manaitamtk.manaita_god_sword.hover_text_use": "Right click: stops time and strikes rainbow lightning on targets within 50 blocks",
+  "item.manaitamtk.mtk_attack_tester": "MTK Durability Tester",
+  "item.manaitamtk.manaita_god_sword.attack_infinite": "Attack Damage ∞"
 }

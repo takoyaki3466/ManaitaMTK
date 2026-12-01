@@ -22,11 +22,11 @@ public class PacketKeyInput implements IMTKPacket {
 
     @Override
     public void encode(FriendlyByteBuf buf) {
-        buf.writeEnum(action);
+        action.encode(buf);
     }
 
     public static PacketKeyInput decode(FriendlyByteBuf buf) {
-        return new PacketKeyInput(buf.readEnum(MTKKeyAction.class));
+        return new PacketKeyInput(MTKKeyAction.decode(buf));
     }
 
     @Override
@@ -35,7 +35,7 @@ public class PacketKeyInput implements IMTKPacket {
 
         context.enqueueWork(() -> {
             ServerPlayer serverPlayer = context.getSender();
-            if (serverPlayer == null || !action.shouldSendToServer()) {
+            if (serverPlayer == null) {
                 return;
             }
 

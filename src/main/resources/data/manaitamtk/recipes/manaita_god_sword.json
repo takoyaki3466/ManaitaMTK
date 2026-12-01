@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "CSC",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "manaitamtk:crushed_mtk"
+    },
+    "S": {
+      "item": "manaitamtk:manaita_sword"
+    }
+  },
+  "result": {
+    "item": "manaitamtk:manaita_god_sword",
+    "count": 1
+  }
+}

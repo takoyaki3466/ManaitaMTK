@@ -60,6 +60,7 @@ public class LangJPProvider extends MTKLangProvider {
         add(ItemsInit.MANAITA_AXE.get(), "まな板の斧");
         add(ItemsInit.MANAITA_SHOVEL.get(), "まな板のシャベル");
         add(ItemsInit.MANAITA_SWORD.get(), "まな板の剣");
+        add(ItemsInit.MANAITA_GOD_SWORD.get(), "まな板ゴッドソード");
         add(ItemsInit.MANAITA_PAXEL.get(), "まな板のパクセル");
         add(ItemsInit.MANAITA_BOW.get(), "まな板の弓");
         add(ItemsInit.MANAITA_HOE.get(), "まな板のクワ");
@@ -68,6 +69,7 @@ public class LangJPProvider extends MTKLangProvider {
         add(ItemsInit.ITEM_MTK.get(), "MTK");
         add(ItemsInit.CRUSHED_MTK.get(), "MTKの粉");
         add(ItemsInit.DEBUG_MTK.get(), "デバッグMTK");
+        add(ItemsInit.MTK_ATTACK_TESTER.get(), "MTK耐久テスター");
 
         add(ItemsInit.MTK_BACKPACK.get(), "MTKバックパック");
     }
@@ -198,6 +200,9 @@ public class LangJPProvider extends MTKLangProvider {
         add("item.manaitamtk.manaita_hoe.hover_text", "シフト右クリックで耕せる範囲 : ");
         add("item.manaitamtk.bow_mtk.hover_text", "発射した矢は30秒で消えるよ！");
         add("item.manaitamtk.manaita_sword_hover_text", "左クリックでも右クリックでも即死！");
+        add("item.manaitamtk.manaita_god_sword.hover_text_attack", "攻撃: あらゆる守りを貫いて消滅させる");
+        add("item.manaitamtk.manaita_god_sword.hover_text_use", "右クリック: 時を止め、半径50の対象に虹色の雷を落とす");
+        add("item.manaitamtk.manaita_god_sword.attack_infinite", "攻撃力 ∞");
         add("item.manaitamtk.mtk_backpack.hover_text", "空っぽだね");
         add("item.manaitamtk.manaita_sword.hover_text_mode", "モード: ");
         add("item.manaitamtk.manaita_pickaxe_hover_text", "範囲を指定したら、右クリックで範囲破壊できるよ！");

@@ -2,6 +2,7 @@ package com.takoy3466.manaitamtk.capability;
 
 import com.takoy3466.manaitamtk.capability.api.*;
 import com.takoy3466.manaitamtk.core.MTKKeyAction;
+import com.takoy3466.manaitamtk.core.keyMapping.MTKKeyNames;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -49,7 +50,7 @@ public class InvincibleCapability extends AbstractCapability<Boolean> implements
 
     @Override
     public boolean onKeyDown(@NotNull Level level, @NotNull Entity interactEntity, MTKKeyAction action, EquipmentSlot slot) {
-        if (level.isClientSide() || action != MTKKeyAction.HELMET || slot.getType() != EquipmentSlot.Type.ARMOR) {
+        if (level.isClientSide() || !action.is(MTKKeyNames.HELMET) || slot.getType() != EquipmentSlot.Type.ARMOR) {
             return false;
         }
         if (!(interactEntity instanceof Player player)) {

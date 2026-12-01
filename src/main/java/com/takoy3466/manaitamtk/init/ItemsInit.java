@@ -24,6 +24,7 @@ public class ItemsInit {
     public static final RegistryObject<Item> ITEM_MTK = ITEMS.register("item_mtk", ItemMTK::new);
     public static final RegistryObject<Item> CRUSHED_MTK = ITEMS.register("crushed_mtk", CrushedMTK::new);
     public static final RegistryObject<Item> DEBUG_MTK = ITEMS.register("debug_mtk", DebugMTK::new);
+    public static final RegistryObject<Item> MTK_ATTACK_TESTER = ITEMS.register("mtk_attack_tester", MTKAttackTester::new);
 
     public static final TieredRegistryObject<Item, MTKTier> PORTABLE_WOOD_CRAFTING_TABLE = portableMCTRegister(MTKTiers.WOOD);
     public static final TieredRegistryObject<Item, MTKTier> PORTABLE_STONE_CRAFTING_TABLE = portableMCTRegister(MTKTiers.STONE);
@@ -49,6 +50,7 @@ public class ItemsInit {
     public static final RegistryObject<AxeItem> MANAITA_AXE = ITEMS.register("manaita_axe", ToolManaitaAxe::new);
     public static final RegistryObject<ShovelItem> MANAITA_SHOVEL = ITEMS.register("manaita_shovel", ToolManaitaShovel::new);
     public static final RegistryObject<SwordItem> MANAITA_SWORD = ITEMS.register("manaita_sword", ToolManaitaSword::new);
+    public static final RegistryObject<SwordItem> MANAITA_GOD_SWORD = ITEMS.register("manaita_god_sword", ManaitaGodSword::new);
     public static final RegistryObject<TieredItem> MANAITA_PAXEL = ITEMS.register("manaita_paxel", ToolManaitaPaxel::new);
     public static final RegistryObject<BowItem> MANAITA_BOW = ITEMS.register("manaita_bow", BowMTK::new);
     public static final RegistryObject<HoeItem> MANAITA_HOE = ITEMS.register("manaita_hoe", ToolManaitaHoe::new);

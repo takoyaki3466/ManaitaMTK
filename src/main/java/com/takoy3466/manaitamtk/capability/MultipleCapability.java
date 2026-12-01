@@ -2,6 +2,7 @@ package com.takoy3466.manaitamtk.capability;
 
 import com.takoy3466.manaitamtk.capability.api.*;
 import com.takoy3466.manaitamtk.core.MTKKeyAction;
+import com.takoy3466.manaitamtk.core.keyMapping.MTKKeyNames;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -25,7 +26,7 @@ public class MultipleCapability extends AbstractCapability<Integer> implements I
 
     @Override
     public boolean onKeyDown(@NotNull Level level, @NotNull Entity interactEntity, MTKKeyAction action, EquipmentSlot slot) {
-        if (level.isClientSide() || action != MTKKeyAction.MAGNIFICATION || slot.getType() != EquipmentSlot.Type.HAND) {
+        if (level.isClientSide() || !action.is(MTKKeyNames.MAGNIFICATION) || slot.getType() != EquipmentSlot.Type.HAND) {
             return false;
         }
         if (!(interactEntity instanceof Player player)) {

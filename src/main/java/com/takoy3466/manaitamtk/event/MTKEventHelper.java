@@ -1,12 +1,11 @@
 package com.takoy3466.manaitamtk.event;
 
+import com.takoy3466.manaitamtk.authority.MTKAuthority;
 import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.capability.api.IDataAttachment;
 import com.takoy3466.manaitamtk.capability.api.IUseHoverText;
 import com.takoy3466.manaitamtk.core.CapabilityType;
 import com.takoy3466.manaitamtk.core.MTKCapabilityList;
-import com.takoy3466.manaitamtk.init.MTKCapabilities;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -23,11 +22,9 @@ public class MTKEventHelper {
             return;
         }
 
-        for (EquipmentSlot slot : MTKCapabilityEvent.ARMOR_SLOTS) {
-            if (CapabilityUtil.isPresent(livingEntity.getItemBySlot(slot), MTKCapabilities.INVINCIBLE)) {
-                event.setCanceled(true);
-                return;
-            }
+        // 判定はMTKAuthorityに一本化(MTK防具を1つでも着ていれば不死。即死宣告・管理者停止を考慮)
+        if (MTKAuthority.isProtected(livingEntity)) {
+            event.setCanceled(true);
         }
     }
 

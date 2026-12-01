@@ -4,14 +4,39 @@
   "package": "com.takoy3466.manaitamtk.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "manaitamtk.refmap.json",
+  "plugin": "com.takoy3466.manaitamtk.core.launch.MTKMixinPlugin",
+  "mixins": [
+    "authority.EntityMixin",
+    "authority.InventoryMixin",
+    "authority.LivingEntityMixin",
+    "authority.PersistentEntitySectionManagerMixin",
+    "authority.PlayerListMixin",
+    "authority.PlayerMixin",
+    "authority.ServerLevelMixin",
+    "authority.ServerPlayerMixin",
+    "authority.SynchedEntityDataMixin",
+    "authority.accessor.DataItemAccessor",
+    "authority.accessor.EntityAccessor",
+    "authority.accessor.EntityLookupInvoker",
+    "authority.accessor.EntitySectionInvoker",
+    "authority.accessor.EntitySectionStorageInvoker",
+    "authority.accessor.EntityTickListInvoker",
+    "authority.accessor.LivingEntityAccessor",
+    "authority.accessor.PersistentEntitySectionManagerAccessor",
+    "authority.accessor.ServerChunkCacheInvoker",
+    "authority.accessor.ServerLevelAccessor",
+    "authority.accessor.SynchedEntityDataAccessor"
+  ],
   "client": [
     "ItemRenderMixin",
-    "LivingEntityMixin"
+    "client.ClientLevelMixin",
+    "client.GameRendererInvoker",
+    "client.GuiMixin",
+    "client.MinecraftMixin",
+    "client.PostChainAccessor"
   ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
-  },
-  "mixins": [
-  ]
+  }
 }

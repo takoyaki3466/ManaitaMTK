@@ -38,6 +38,7 @@ public class ManaitaTabItems {
             ItemsInit.MANAITA_AXE,
             ItemsInit.MANAITA_SHOVEL,
             ItemsInit.MANAITA_SWORD,
+            ItemsInit.MANAITA_GOD_SWORD,
             ItemsInit.MANAITA_PAXEL,
             ItemsInit.MANAITA_BOW,
             ItemsInit.MANAITA_HOE,
@@ -91,5 +92,6 @@ public class ManaitaTabItems {
 
 
             ItemsInit.DEBUG_MTK,
+            ItemsInit.MTK_ATTACK_TESTER,
     };
 }

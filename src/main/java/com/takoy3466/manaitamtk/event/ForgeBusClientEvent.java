@@ -1,13 +1,10 @@
 package com.takoy3466.manaitamtk.event;
 
 import com.takoy3466.manaitamtk.KeyMapping.MTKKeyMappings;
-import com.takoy3466.manaitamtk.core.MTKKeyAction;
+import com.takoy3466.manaitamtk.core.keyMapping.KeyMappingRegister;
 import com.takoy3466.manaitamtk.ManaitaMTK;
 import com.takoy3466.manaitamtk.core.MTKScreenId;
 import com.takoy3466.manaitamtk.init.MTKCapabilities;
-import com.takoy3466.manaitamtk.capability.MTKSwordCapability;
-import com.takoy3466.manaitamtk.capability.MultipleCapability;
-import com.takoy3466.manaitamtk.capability.RangeBreakCapability;
 import com.takoy3466.manaitamtk.capability.api.CapabilityUtil;
 import com.takoy3466.manaitamtk.init.ItemsInit;
 import com.takoy3466.manaitamtk.network.PacketKeyInput;
@@ -17,14 +14,14 @@ import com.takoy3466.manaitamtk.network.PacketScreenOpen;
 import com.takoy3466.manaitamtk.screen.MTKBackPackScreen;
 import com.takoy3466.manaitamtk.screen.MTKChestScreen;
 import com.takoy3466.manaitamtk.screen.MTKFurnaceScreen;
+import com.takoy3466.manaitamtk.util.ManaitaTextUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
@@ -36,6 +33,9 @@ import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+import java.util.function.Predicate;
 
 import java.awt.*;
 
@@ -71,9 +71,9 @@ public class ForgeBusClientEvent {
             return;
         }
 
-        MTKKeyAction action = MTKKeyMappings.getAction(event.getKey(), event.getScanCode());
-        if (action != null && action.shouldSendToServer()) {
-            MTKNetwork.sendToServer(new PacketKeyInput(action));
+        KeyMappingRegister.Entry entry = MTKKeyMappings.KEY.find(event.getKey(), event.getScanCode());
+        if (entry != null && entry.sendToServer()) {
+            MTKNetwork.sendToServer(new PacketKeyInput(entry.action()));
         }
     }
 
@@ -124,12 +124,12 @@ public class ForgeBusClientEvent {
 
         if (CapabilityUtil.isPresent(stack, MTKCapabilities.RANGE_BREAK)) {
             MTKSwitcherScreen.MTKIcon mtkIcon = MTKSwitcherScreen.MTKIcon.getFromRange(CapabilityUtil.getValue(stack, MTKCapabilities.RANGE_BREAK));
-            graphics.blit(FLAME_TEXTURE , FLAME_X, FLAME_Y , 0, 0 , 24, 24 , 24, 24);
+            graphics.blit(FLAME_TEXTURE, FLAME_X, FLAME_Y, 0, 0, 24, 24, 24, 24);
             graphics.renderItem(mtkIcon.getRenderStack(), FLAME_X + 4, FLAME_Y + 4);
         }
 
         if (CapabilityUtil.isPresent(stack, MTKCapabilities.MULTIPLE)) {
-            graphics.blit(FLAME_TEXTURE , FLAME_X, FLAME_Y , 0, 0 , 24, 24 , 24, 24);
+            graphics.blit(FLAME_TEXTURE, FLAME_X, FLAME_Y, 0, 0, 24, 24, 24, 24);
             ItemStack renderStack;
 
             switch (CapabilityUtil.getValue(stack, MTKCapabilities.MULTIPLE)) {
@@ -146,9 +146,9 @@ public class ForgeBusClientEvent {
 
         if (CapabilityUtil.isPresent(stack, MTKCapabilities.KILL_SWORD)) {
             boolean isKillAll = CapabilityUtil.getValue(stack, MTKCapabilities.KILL_SWORD);
-            int xSword = minecraft.getWindow().getGuiScaledWidth() / 2 - minecraft.font.width(isKillAll? SWORD_TEXT_ALL.getString() : SWORD_TEXT_ENEMY.getString()) / 2;
+            int xSword = minecraft.getWindow().getGuiScaledWidth() / 2 - minecraft.font.width(isKillAll ? SWORD_TEXT_ALL.getString() : SWORD_TEXT_ENEMY.getString()) / 2;
             int ySword = minecraft.getWindow().getGuiScaledHeight() - 49 - minecraft.font.lineHeight;
-            graphics.drawString(minecraft.font, isKillAll? SWORD_TEXT_ALL : SWORD_TEXT_ENEMY, xSword, ySword, isKillAll? Color.RED.getRGB() : Color.GRAY.getRGB());
+            graphics.drawString(minecraft.font, isKillAll ? SWORD_TEXT_ALL : SWORD_TEXT_ENEMY, xSword, ySword, isKillAll ? Color.RED.getRGB() : Color.GRAY.getRGB());
         }
     }
 
@@ -163,5 +163,48 @@ public class ForgeBusClientEvent {
                 event.getToolTip().add(Component.literal(component.getString() + count));
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onManaitaRainbowText(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+
+        if (!stack.is(ItemsInit.MANAITA_GOD_SWORD.get())) {
+            return;
+        }
+
+        if (event.getToolTip().isEmpty()) {
+            return;
+        }
+
+        List<Component> tooltip = event.getToolTip();
+        tooltip.set(0, ManaitaTextUtil.toRainbow(tooltip.get(0)));
+
+        // 「利き手に持ったとき / 攻撃力 / 攻撃速度」の表示を「攻撃力 ∞」1行に置き換える(実際の値は変えない)
+        for (int i = 1; i < tooltip.size(); i++) {
+            if (!hasTranslationKey(tooltip.get(i), key -> key.equals("item.modifiers.mainhand"))) {
+                continue;
+            }
+            int end = i + 1;
+            while (end < tooltip.size() && hasTranslationKey(tooltip.get(end), key -> key.startsWith("attribute.modifier."))) {
+                end++;
+            }
+            tooltip.subList(i, end).clear();
+            tooltip.add(i, ManaitaTextUtil.toBrightRainbow(Component.translatable("item.manaitamtk.manaita_god_sword.attack_infinite")));
+            break;
+        }
+    }
+
+    /** 行(またはその子要素)が、条件に合う翻訳キーの文字列を含むか */
+    private static boolean hasTranslationKey(Component component, Predicate<String> condition) {
+        if (component.getContents() instanceof TranslatableContents translatable && condition.test(translatable.getKey())) {
+            return true;
+        }
+        for (Component sibling : component.getSiblings()) {
+            if (hasTranslationKey(sibling, condition)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
